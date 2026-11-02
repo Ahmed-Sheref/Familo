@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+.cache
+.data
+**/dist
+.env
+.env.demo
+.env.simple-demo
+.env.*
+**/.env
+**/.env.*
+.git
+test-results
+playwright-report
+*.log

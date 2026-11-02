@@ -1,0 +1,129 @@
+.attendance-feedback {
+    position: fixed;
+    inset-inline-end: 24px;
+    bottom: 22px;
+    z-index: 90;
+    width: min(480px, calc(100vw - 28px));
+    border: 1px solid #d9e3d3;
+    border-radius: 20px;
+    background: #fffef9;
+    box-shadow: 0 15px 60px #1f443331;
+    overflow: hidden;
+}
+.attendance-feedback > header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 19px 20px 16px;
+    background: #f0f5e9;
+    border-bottom: 1px solid #e0e8d8;
+}
+.feedback-success {
+    color: #54844a;
+    flex-shrink: 0;
+}
+.attendance-feedback h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #315b3f;
+}
+.attendance-feedback header p {
+    font-size: 11px;
+    color: #7b8672;
+    margin-top: 5px;
+}
+.attendance-feedback header .icon-button {
+    margin-inline-start: auto;
+    flex-shrink: 0;
+}
+.feedback-students {
+    max-height: min(48vh, 360px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.feedback-student {
+    padding: 18px 21px;
+    border-bottom: 1px solid #e9ede2;
+}
+.feedback-student-title,
+.feedback-student-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.feedback-student-title strong {
+    font-size: 15px;
+}
+.feedback-attendance {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: #edf3e7;
+    color: #54824a;
+}
+.feedback-absent,
+.feedback-postponed {
+    color: #95733c;
+    background: #f6efdf;
+}
+.feedback-student > p {
+    font-size: 13px;
+    color: #5e7259;
+    margin-block: 10px 9px;
+}
+.feedback-progress {
+    height: 5px;
+    background: #e9eedf;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.feedback-progress i {
+    height: 100%;
+    display: block;
+    background: #739b5f;
+    border-radius: inherit;
+}
+.feedback-student-bottom {
+    margin-top: 12px;
+    align-items: start;
+}
+.feedback-student-bottom small {
+    font-size: 11px;
+    color: #8a917d;
+    line-height: 1.7;
+}
+.feedback-student-bottom button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+.attendance-feedback > footer {
+    display: flex;
+    justify-content: end;
+    gap: 10px;
+    padding: 13px 18px;
+}
+.attendance-feedback footer .btn {
+    font-size: 12px;
+    min-height: 39px;
+    padding: 8px 14px;
+}
+@media (max-width: 600px) {
+    .attendance-feedback {
+        inset-inline-end: 14px;
+        bottom: 14px;
+        border-radius: 17px;
+    }
+    .attendance-feedback > header {
+        padding: 16px;
+    }
+    .attendance-feedback h2 {
+        font-size: 14px;
+    }
+    .feedback-student {
+        padding: 16px;
+    }
+}

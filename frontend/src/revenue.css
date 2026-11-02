@@ -1,0 +1,510 @@
+.collection-workspace {
+    max-width: 1180px;
+    margin: auto;
+}
+.collection-layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 25px;
+    align-items: start;
+}
+.account-directory {
+    background: #fffefa;
+    border: 1px solid #e0e6d6;
+    border-radius: 13px;
+    overflow: hidden;
+    position: sticky;
+    top: 20px;
+}
+.account-directory-search {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    border-bottom: 1px solid #e5eadb;
+}
+.account-directory-search .book-search {
+    width: 100%;
+    background: #f7f8f1;
+}
+.account-directory-search select {
+    width: 100%;
+    font-size: 13px;
+    color: #687d58;
+    border-color: #e0e6d6;
+    background: #fffefa;
+}
+.directory-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 17px 21px 12px;
+    font-size: 12px;
+    color: #8b997b;
+}
+.directory-caption strong {
+    font-size: 14px;
+    color: #5b7350;
+}
+.account-student-list {
+    max-height: 620px;
+    overflow-y: auto;
+    padding: 0 9px 10px;
+}
+.account-student {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 16px 12px;
+    border-radius: 9px;
+    width: 100%;
+    text-align: start;
+    border: 1px solid transparent;
+}
+.account-student:hover {
+    background: #f4f7ed;
+}
+.account-student.selected {
+    background: #edf4e4;
+    border-color: #d6e2c9;
+}
+.account-initial {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: #edf0e4;
+    color: #79915f;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+.selected .account-initial {
+    background: #dde9d0;
+    color: #4c7140;
+}
+.account-student-name {
+    flex: 1;
+    min-width: 0;
+}
+.account-student-name strong {
+    display: block;
+    font-size: 14px;
+    color: #445c39;
+    overflow-wrap: anywhere;
+}
+.account-student-name small {
+    display: block;
+    font-size: 10px;
+    color: #8c987d;
+    margin-top: 5px;
+}
+.account-student-amount {
+    font-size: 12px;
+    color: #919c85;
+    white-space: nowrap;
+}
+.account-student-amount.due {
+    color: #8b744a;
+    font-weight: 600;
+}
+.account-detail {
+    background: #fffefa;
+    border: 1px solid #e0e6d6;
+    border-radius: 13px;
+    min-height: 630px;
+    padding: 28px;
+    min-width: 0;
+}
+.account-welcome {
+    min-height: 570px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+    color: #7d8c6e;
+}
+.account-welcome > span {
+    background: #eff4e7;
+    color: #849d6b;
+    width: 82px;
+    height: 82px;
+    border-radius: 22px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 7px;
+}
+.account-welcome h2 {
+    font-size: 23px;
+    color: #4f6c40;
+}
+.account-welcome p {
+    font-size: 14px;
+    max-width: 340px;
+    line-height: 2;
+}
+.account-welcome small {
+    font-size: 12px;
+    color: #9aa58b;
+}
+.account-back {
+    display: none;
+}
+.account-person {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 26px;
+}
+.account-person-initial {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    color: #66874f;
+    font-size: 25px;
+    background: #edf3e3;
+    border-radius: 15px;
+    flex-shrink: 0;
+}
+.account-person h2 {
+    font-size: 23px;
+    color: #374d30;
+}
+.account-person p {
+    font-size: 12px;
+    color: #849377;
+    margin-top: 4px;
+    line-height: 1.9;
+}
+.account-person small {
+    color: #a08b61;
+}
+.account-profile-link {
+    margin-inline-start: auto;
+    font-size: 12px;
+    color: #7c9268;
+    white-space: nowrap;
+}
+.account-balance {
+    background: #f0f4e8;
+    border: 1px solid #e4ead7;
+    padding: 24px;
+    border-radius: 12px;
+    display: flex;
+    gap: 18px;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+.account-balance span {
+    font-size: 13px;
+    color: #788963;
+}
+.account-due-amount {
+    display: block;
+    margin-block: 6px 8px;
+    font-size: 32px;
+    color: #3d6337;
+    line-height: 1.5;
+}
+.account-balance p {
+    font-size: 12px;
+    color: #8b967a;
+    line-height: 1.9;
+}
+.account-balance small {
+    display: block;
+    margin-top: 9px;
+    font-size: 12px;
+    color: #9c8357;
+}
+.account-section-heading {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e8ecdf;
+}
+.account-section-heading h3 {
+    font-size: 18px;
+    color: #4f6c3e;
+}
+.account-section-heading > span {
+    font-size: 11px;
+    color: #939e85;
+    align-self: center;
+}
+.account-timeline {
+    list-style: none;
+    padding: 8px 0 0;
+    margin: 0;
+}
+.account-timeline > li {
+    display: flex;
+    gap: 15px;
+    padding: 23px 0;
+    position: relative;
+}
+.account-timeline > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 17px;
+    top: 62px;
+    bottom: -10px;
+    border-inline-start: 1px solid #e4ead8;
+}
+.timeline-symbol {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f3efdf;
+    color: #a18c57;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.timeline-payment .timeline-symbol {
+    background: #eaf3e0;
+    color: #6e9450;
+}
+.timeline-content {
+    flex: 1;
+    min-width: 0;
+}
+.timeline-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+.timeline-heading strong {
+    font-size: 15px;
+    color: #536b43;
+}
+.timeline-payment .timeline-heading strong {
+    color: #58813d;
+}
+.timeline-content > p {
+    font-size: 12px;
+    color: #8b987d;
+    margin-top: 7px;
+    line-height: 1.9;
+}
+.timeline-content .timeline-reason {
+    font-size: 13px;
+    color: #768660;
+}
+.timeline-content .timeline-balance {
+    font-size: 12px;
+    color: #9b8b62;
+}
+.account-details-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 0 2px;
+    font-size: 11px;
+    color: #7d9368;
+}
+.account-details-toggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+}
+.cycle-details-body {
+    background: #f6f8ef;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 12px;
+    color: #859573;
+    font-size: 12px;
+    line-height: 1.9;
+}
+.cycle-details-body ul {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+}
+.cycle-details-body li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 0;
+    border-top: 1px solid #e6ecd9;
+}
+.cycle-details-body li > span:first-child {
+    flex: 1;
+}
+.cycle-details-body small {
+    font-size: 10px;
+}
+.account-empty-history {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 45px 15px;
+    color: #8a9a78;
+    text-align: center;
+}
+.account-empty-history p {
+    font-size: 12px;
+}
+.inline-collection-payment {
+    background: #fffefa;
+    border: 1px solid #cfdcc0;
+    box-shadow: 0 3px 0 #eaf0df;
+    border-radius: 12px;
+    padding: 23px;
+    display: grid;
+    gap: 19px;
+    margin-bottom: 33px;
+}
+.inline-payment-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #66894d;
+}
+.inline-payment-heading h3 {
+    font-size: 18px;
+}
+.inline-payment-heading button {
+    padding: 5px;
+}
+.inline-payment-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 15px;
+    align-items: start;
+}
+.inline-payment-notes summary {
+    color: #8a9879;
+    cursor: pointer;
+    font-size: 12px;
+}
+.inline-payment-notes textarea {
+    width: 100%;
+    margin-top: 12px;
+}
+.inline-payment-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+    border-radius: 8px;
+    background: #f2f6e9;
+    color: #7b8f61;
+    font-size: 13px;
+}
+.inline-payment-preview strong {
+    font-size: 18px;
+    color: #57733f;
+}
+@media (max-width: 1000px) {
+    .collection-layout {
+        grid-template-columns: 290px minmax(0, 1fr);
+        gap: 16px;
+    }
+    .account-detail {
+        padding: 22px;
+    }
+    .account-balance {
+        flex-wrap: wrap;
+        padding: 19px;
+    }
+    .account-balance .btn {
+        width: 100%;
+    }
+    .account-student {
+        gap: 8px;
+        padding-inline: 8px;
+    }
+    .account-student-amount {
+        font-size: 11px;
+    }
+    .inline-payment-fields {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 700px) {
+    .collection-layout {
+        grid-template-columns: 1fr;
+    }
+    .account-directory {
+        position: static;
+    }
+    .account-student-list {
+        max-height: none;
+    }
+    .account-detail {
+        display: none;
+        min-height: 0;
+        padding: 20px 17px;
+    }
+    .has-account .account-directory,
+    .has-account > .book-page-heading {
+        display: none;
+    }
+    .has-account .account-detail {
+        display: block;
+    }
+    .account-back {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #81946c;
+        padding: 0 0 24px;
+    }
+    .account-person {
+        gap: 11px;
+        flex-wrap: wrap;
+    }
+    .account-person h2 {
+        font-size: 21px;
+    }
+    .account-person-initial {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        font-size: 22px;
+    }
+    .account-profile-link {
+        font-size: 11px;
+    }
+    .account-student-name strong {
+        font-size: 15px;
+    }
+    .account-student-amount {
+        font-size: 13px;
+    }
+    .account-due-amount {
+        font-size: 30px;
+    }
+    .account-section-heading > span {
+        font-size: 10px;
+    }
+    .timeline-heading {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .timeline-heading strong {
+        font-size: 14px;
+    }
+    .account-timeline > li {
+        gap: 12px;
+    }
+    .inline-collection-payment {
+        padding: 18px 15px;
+    }
+    .inline-payment-preview {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px;
+    }
+    .inline-payment-preview strong {
+        font-size: 16px;
+    }
+}

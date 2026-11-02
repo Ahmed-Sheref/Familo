@@ -1,0 +1,308 @@
+.twelve-hour-picker {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.twelve-hour-picker select {
+    width: 59px;
+    min-height: 43px;
+    padding: 8px;
+    border-color: #dce5d2;
+    background: #fffefa;
+}
+.twelve-hour-picker .time-period {
+    width: 94px;
+}
+.friendly-time {
+    flex-wrap: wrap;
+}
+.friendly-time .twelve-hour-picker {
+    margin-inline-start: auto;
+}
+.planner-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    justify-content: space-between;
+    padding: 19px;
+    border: 1px solid #e0e6d7;
+    border-radius: 12px;
+    background: #fffefa;
+}
+.planner-controls .friendly-date {
+    width: 190px;
+}
+.planner-hours {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #7c8d69;
+}
+.planner-hours input,
+.planner-day-picker input {
+    accent-color: #28624e;
+}
+.planner-instructions {
+    font-size: 12px;
+    color: #849375;
+    margin: 17px 0;
+    line-height: 1.9;
+}
+.planner-scroll {
+    overflow: auto;
+    max-height: 65vh;
+    background: #fffefa;
+    border: 1px solid #dde5d3;
+    border-radius: 12px;
+}
+.planner-grid {
+    display: grid;
+    grid-template-columns: 86px repeat(7, minmax(130px, 1fr));
+    min-width: 1000px;
+    position: relative;
+}
+.planner-time-column {
+    position: sticky;
+    inset-inline-start: 0;
+    background: #f6f8ee;
+    z-index: 4;
+    box-shadow: -1px 0 0 #e1e7d5;
+}
+.planner-grid-header {
+    position: sticky;
+    top: 0;
+    height: 66px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: #5d784c;
+    background: #eef3e5;
+    border-bottom: 1px solid #dfe7d1;
+    z-index: 3;
+    border-inline-end: 1px solid #e1e8d6;
+    font-size: 14px;
+}
+.planner-grid-header small {
+    font-size: 10px;
+    color: #8c9b7a;
+}
+.planner-time-label {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8b9b77;
+    font-size: 11px;
+    border-bottom: 1px solid #edf1e4;
+}
+.planner-day-body {
+    position: relative;
+    border-inline-end: 1px solid #e6ecdb;
+}
+.planner-empty-slot {
+    position: absolute;
+    inset-inline: 0;
+    width: 100%;
+    height: 40px;
+    border-bottom: 1px solid #edf1e5;
+    display: grid;
+    place-items: center;
+    color: #c2ceaf;
+}
+.planner-empty-slot svg {
+    opacity: 0;
+}
+.planner-empty-slot:hover,
+.planner-empty-slot:focus-visible {
+    background: #f1f6e7;
+}
+.planner-empty-slot:hover svg,
+.planner-empty-slot:focus-visible svg {
+    opacity: 1;
+}
+.planner-booking {
+    position: absolute;
+    inset-inline: 4px;
+    width: calc(100% - 8px);
+    z-index: 1;
+    border-radius: 7px;
+    background: #e8f1dc;
+    border: 1px solid #cddcba;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: start;
+    overflow: auto;
+    color: #52743c;
+}
+.planner-booking > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    font-size: 10px;
+}
+.planner-booking > strong {
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.planner-booking > small {
+    font-size: 10px;
+}
+.planner-booking.completed {
+    background: #f1f3eb;
+    border-color: #e0e6d7;
+    color: #8a9a77;
+    opacity: 1;
+    cursor: default;
+}
+.planner-booking.is-draft {
+    background: #fcf4df;
+    border: 1px dashed #bda160;
+    color: #9b8046;
+}
+.planner-booking.is-draft button {
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    min-height: 22px;
+}
+.planner-save-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 17px;
+    background: #fffefa;
+    padding: 22px;
+    margin-top: 20px;
+    border: 1px solid #dfe6d4;
+    border-radius: 12px;
+}
+.planner-save-bar > div {
+    flex: 1;
+    min-width: 200px;
+}
+.planner-save-bar strong {
+    display: block;
+    color: #597744;
+    font-size: 15px;
+}
+.planner-save-bar small {
+    display: block;
+    font-size: 11px;
+    color: #8b9a78;
+    margin-top: 6px;
+    line-height: 1.8;
+}
+.planner-save-bar label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #82966a;
+}
+.planner-save-bar select {
+    font-size: 12px;
+    background: #fffefa;
+    border-color: #dce5cf;
+}
+.planner-discard {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    font-size: 12px;
+    color: #a18b60;
+}
+.planner-day-picker {
+    border: 1px solid #e2e8d6;
+    padding: 17px;
+    border-radius: 10px;
+}
+.planner-day-picker legend {
+    padding: 0 7px;
+    color: #688750;
+    font-size: 14px;
+}
+.planner-day-picker p {
+    font-size: 12px;
+    color: #899d72;
+    line-height: 1.9;
+    margin-bottom: 14px;
+}
+.planner-day-picker > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+.planner-day-picker label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border: 1px solid #dfe7d2;
+    border-radius: 8px;
+    color: #8a9c74;
+    font-size: 13px;
+    cursor: pointer;
+}
+.planner-day-picker label.chosen {
+    border-color: #a6c18b;
+    background: #edf4e2;
+    color: #587d3e;
+}
+.planner-slot-settings {
+    display: flex;
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 22px;
+}
+.planner-slot-settings > div {
+    flex: 1;
+}
+@media (max-width: 700px) {
+    .planner-controls {
+        padding: 15px;
+    }
+    .planner-controls .schedule-day-arrows {
+        font-size: 12px;
+    }
+    .planner-grid {
+        grid-template-columns: 72px repeat(7, 145px);
+        min-width: 1087px;
+    }
+    .planner-time-label {
+        font-size: 10px;
+    }
+    .planner-save-bar {
+        padding: 18px;
+    }
+    .planner-save-bar > div,
+    .planner-save-bar > .btn {
+        width: 100%;
+        flex: auto;
+    }
+    .planner-day-picker {
+        padding: 14px;
+    }
+    .planner-day-picker label {
+        font-size: 12px;
+        padding: 9px;
+    }
+    .twelve-hour-picker {
+        gap: 5px;
+    }
+    .twelve-hour-picker select {
+        width: 52px;
+        padding: 6px;
+    }
+    .twelve-hour-picker .time-period {
+        width: 81px;
+    }
+}

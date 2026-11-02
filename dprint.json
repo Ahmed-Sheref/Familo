@@ -1,0 +1,41 @@
+{
+    "lineWidth": 110,
+    "indentWidth": 4,
+    "useTabs": false,
+    "newLineKind": "lf",
+    "typescript": {
+        "quoteStyle": "preferSingle",
+        "semiColons": "always",
+        "bracePosition": "nextLine",
+        "nextControlFlowPosition": "nextLine",
+        "singleBodyPosition": "nextLine",
+        "useBraces": "always",
+        "importDeclaration.forceSingleLine": false,
+        "exportDeclaration.forceSingleLine": false,
+        "objectExpression.preferSingleLine": true,
+        "arrowFunction.bracePosition": "nextLine"
+    },
+    "includes": [
+        "frontend/src/**/*.{ts,tsx}",
+        "backend/**/*.ts",
+        "frontend/*.ts",
+        "scripts/*.{mjs,cjs}",
+        "tests/**/*.ts",
+        "*.ts",
+        "*.json",
+        "frontend/*.json",
+        "backend/*.json"
+    ],
+    "excludes": [
+        "**/node_modules",
+        "**/dist",
+        ".cache",
+        ".data",
+        "test-results",
+        "**/*-lock.json"
+    ],
+    "plugins": [
+        "./node_modules/@dprint/typescript/plugin.wasm",
+        "./node_modules/@dprint/json/plugin.wasm"
+    ]
+}
