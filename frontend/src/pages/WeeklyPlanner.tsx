@@ -6,6 +6,8 @@ import { DatePicker } from '../components/DatePicker';
 import { SubjectFields, subjectValues } from '../components/SubjectFields';
 import { TimePicker } from '../components/TimePicker';
 import { ErrorState, Modal, Spinner } from '../components/UI';
+import { MobileWeekPlanner } from '../features/schedule/MobileWeekPlanner';
+import type { PlannerSlot } from '../features/schedule/planner-types';
 import { useAction } from '../hooks/useData';
 import { useLanguage } from '../hooks/useLanguage';
 import { getLocale, t as tr } from '../i18n/translations';
@@ -13,15 +15,6 @@ import { allRecords, api, send } from '../services/api';
 import type { RecordData } from '../types/app-types';
 import { number, time } from '../utils/format';
 
-interface PlannerSlot
-{
-    subjects?: string[];
-    kind: string;
-    book: string;
-    weekday: number;
-    time: string;
-    duration: number;
-}
 export function WeeklyPlanner(
     { day, zone, onClose, onEdit }: {
         day: string;
@@ -108,9 +101,11 @@ export function WeeklyPlanner(
         <section className='weekly-planner'>
             <div className='book-page-heading'>
                 <div>
-                    <span className='book-overline'>{tr('جهّز الأسبوع مرة واحدة')}</span>
                     <h1>{tr('تعديل الجدول الأسبوعي')}</h1>
-                    <p>{tr('اضغط على خانة فارغة، واختار المجموعة أو الطالب وأيام الحصص.')}</p>
+                    <p className='planner-desktop-copy'>
+                        {tr('اضغط على خانة فارغة، واختار المجموعة أو الطالب وأيام الحصص.')}
+                    </p>
+                    <p className='planner-mobile-copy'>{tr('اختار يومًا، وأضف موعد المجموعة أو الطالب.')}</p>
                 </div>
                 <button className='btn secondary' disabled={action.busy} onClick={() => onClose()}>
                     <X size={18} />
@@ -177,140 +172,69 @@ export function WeeklyPlanner(
                 : books.isPending || lessons.isPending
                 ? <Spinner />
                 : (
-                    <div className='planner-scroll' tabIndex={0} aria-label={tr('شبكة أيام الأسبوع وساعاته')}>
-                        <div className='planner-grid'>
-                            <div className='planner-time-column'>
-                                <div className='planner-grid-header'>{tr('الوقت')}</div>
-                                <div style={{ height }}>
-                                    {rows.map(minute => (
-                                        <div key={minute} className='planner-time-label'>
-                                            {time(
-                                                first.set(
-                                                    { hour: Math.floor(minute / 60), minute: minute % 60 },
-                                                ).toISO()!,
-                                                zone,
-                                            )}
-                                        </div>
-                                    ))}
+                    <>
+                        <MobileWeekPlanner
+                            first={first}
+                            initialDay={day}
+                            lessons={busyLessons}
+                            drafts={drafts}
+                            books={available}
+                            zone={zone}
+                            onPick={setPicking}
+                            onEdit={onEdit}
+                            onRemove={index => setDrafts(drafts.filter((_, i) => i !== index))}
+                        />
+                        <div
+                            className='planner-scroll'
+                            tabIndex={0}
+                            aria-label={tr('شبكة أيام الأسبوع وساعاته')}
+                        >
+                            <div className='planner-grid'>
+                                <div className='planner-time-column'>
+                                    <div className='planner-grid-header'>{tr('الوقت')}</div>
+                                    <div style={{ height }}>
+                                        {rows.map(minute => (
+                                            <div key={minute} className='planner-time-label'>
+                                                {time(
+                                                    first.set(
+                                                        {
+                                                            hour: Math.floor(minute / 60),
+                                                            minute: minute % 60,
+                                                        },
+                                                    ).toISO()!,
+                                                    zone,
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
-                            {Array.from({ length: 7 }, (_, weekday) =>
-                            {
-                                const date = first.plus({ days: weekday });
-                                const existing = busyLessons.filter(s =>
-                                    DateTime.fromISO(s.startsAt).setZone(zone).toISODate()
-                                        === date.toISODate()
-                                );
-                                return (
-                                    <div className='planner-day' key={weekday}>
-                                        <div className='planner-grid-header'>
-                                            <strong>{date.setLocale(getLocale()).toFormat('cccc')}</strong>
-                                            <small>{date.setLocale(getLocale()).toFormat('d LLL')}</small>
-                                        </div>
-                                        <div className='planner-day-body' style={{ height }}>
-                                            {rows.map(minute => (
-                                                <button
-                                                    type='button'
-                                                    className='planner-empty-slot'
-                                                    data-testid={`planner-slot-${weekday}-${minute}`}
-                                                    key={minute}
-                                                    style={{ top: position(minute) }}
-                                                    aria-label={tr('حجز {0} الساعة {1}',
-                                                    {
-                                                        0: date.setLocale(getLocale()).toFormat('cccc'),
-                                                        1: time(
-                                                            date.set(
-                                                                {
-                                                                    hour: Math.floor(minute / 60),
-                                                                    minute: minute % 60,
-                                                                },
-                                                            ).toISO()!,
-                                                            zone,
-                                                        ),
-                                                    })}
-                                                    onClick={() =>
-                                                        setPicking(
-                                                            {
-                                                                weekday,
-                                                                time: `${
-                                                                    String(Math.floor(minute / 60)).padStart(
-                                                                        2,
-                                                                        '0',
-                                                                    )
-                                                                }:${String(minute % 60).padStart(2, '0')}`,
-                                                            },
-                                                        )}
-                                                >
-                                                    <Plus size={13} />
-                                                </button>
-                                            ))}
-                                            {existing.map(lesson =>
-                                            {
-                                                const at = DateTime.fromISO(lesson.startsAt).setZone(zone);
-                                                const minute = at.hour * 60 + at.minute;
-                                                if (minute < fromHour * 60 || minute >= toHour * 60)
-                                                {
-                                                    return null;
-                                                }
-                                                const duration = (new Date(lesson.endsAt).getTime()
-                                                    - new Date(lesson.startsAt).getTime()) / 60000;
-                                                return (
+                                {Array.from({ length: 7 }, (_, weekday) =>
+                                {
+                                    const date = first.plus({ days: weekday });
+                                    const existing = busyLessons.filter(s =>
+                                        DateTime.fromISO(s.startsAt).setZone(zone).toISODate()
+                                            === date.toISODate()
+                                    );
+                                    return (
+                                        <div className='planner-day' key={weekday}>
+                                            <div className='planner-grid-header'>
+                                                <strong>
+                                                    {date.setLocale(getLocale()).toFormat('cccc')}
+                                                </strong>
+                                                <small>{date.setLocale(getLocale()).toFormat('d LLL')}</small>
+                                            </div>
+                                            <div className='planner-day-body' style={{ height }}>
+                                                {rows.map(minute => (
                                                     <button
                                                         type='button'
-                                                        className={`planner-booking ${lesson.status}`}
-                                                        key={lesson._id}
-                                                        style={
+                                                        className='planner-empty-slot'
+                                                        data-testid={`planner-slot-${weekday}-${minute}`}
+                                                        key={minute}
+                                                        style={{ top: position(minute) }}
+                                                        aria-label={tr('حجز {0} الساعة {1}',
                                                         {
-                                                            top: position(minute) + 2,
-                                                            height: Math.min(
-                                                                height - position(minute) - 4,
-                                                                Math.max(36, duration / 30 * 40 - 4),
-                                                            ),
-                                                        }}
-                                                        disabled={!lesson.notebook
-                                                            || lesson.status !== 'scheduled'}
-                                                        onClick={() => onEdit(lesson)}
-                                                    >
-                                                        <span>
-                                                            {time(lesson.startsAt, zone)}
-                                                            {lesson.status === 'scheduled' && lesson.notebook
-                                                                && <Pencil size={12} />}
-                                                        </span>
-                                                        <strong>
-                                                            {lesson.group?.name ?? lesson.student?.fullName
-                                                                ?? lesson.title}
-                                                        </strong>
-                                                        {lesson.status === 'completed' && (
-                                                            <small>{tr('تم تسجيل الحضور')}</small>
-                                                        )}
-                                                    </button>
-                                                );
-                                            })}
-                                            {drafts.map((slot, index) =>
-                                            {
-                                                const minute = minuteOf(slot.time);
-                                                if (
-                                                    slot.weekday !== weekday || minute < fromHour * 60
-                                                    || minute >= toHour * 60
-                                                )
-                                                {
-                                                    return null;
-                                                }
-                                                return (
-                                                    <div
-                                                        className='planner-booking is-draft'
-                                                        key={index}
-                                                        style={
-                                                        {
-                                                            top: position(minute) + 2,
-                                                            height: Math.min(
-                                                                height - position(minute) - 4,
-                                                                Math.max(36, slot.duration / 30 * 40 - 4),
-                                                            ),
-                                                        }}
-                                                    >
-                                                        <span>
-                                                            {time(
+                                                            0: date.setLocale(getLocale()).toFormat('cccc'),
+                                                            1: time(
                                                                 date.set(
                                                                     {
                                                                         hour: Math.floor(minute / 60),
@@ -318,29 +242,132 @@ export function WeeklyPlanner(
                                                                     },
                                                                 ).toISO()!,
                                                                 zone,
+                                                            ),
+                                                        })}
+                                                        onClick={() =>
+                                                            setPicking(
+                                                                {
+                                                                    weekday,
+                                                                    time: `${
+                                                                        String(Math.floor(minute / 60))
+                                                                            .padStart(
+                                                                                2,
+                                                                                '0',
+                                                                            )
+                                                                    }:${
+                                                                        String(minute % 60).padStart(2, '0')
+                                                                    }`,
+                                                                },
                                                             )}
-                                                            <button
-                                                                aria-label={tr('إزالة الموعد المقترح')}
-                                                                onClick={() =>
-                                                                    setDrafts(
-                                                                        drafts.filter((_, i) => i !== index),
-                                                                    )}
-                                                            >
-                                                                <X size={13} />
-                                                            </button>
-                                                        </span>
-                                                        <strong>
-                                                            {available.find(b => b._id === slot.book)?.name}
-                                                        </strong>
-                                                    </div>
-                                                );
-                                            })}
+                                                    >
+                                                        <Plus size={13} />
+                                                    </button>
+                                                ))}
+                                                {existing.map(lesson =>
+                                                {
+                                                    const at = DateTime.fromISO(lesson.startsAt).setZone(
+                                                        zone,
+                                                    );
+                                                    const minute = at.hour * 60 + at.minute;
+                                                    if (minute < fromHour * 60 || minute >= toHour * 60)
+                                                    {
+                                                        return null;
+                                                    }
+                                                    const duration = (new Date(lesson.endsAt).getTime()
+                                                        - new Date(lesson.startsAt).getTime()) / 60000;
+                                                    return (
+                                                        <button
+                                                            type='button'
+                                                            className={`planner-booking ${lesson.status}`}
+                                                            key={lesson._id}
+                                                            style={
+                                                            {
+                                                                top: position(minute) + 2,
+                                                                height: Math.min(
+                                                                    height - position(minute) - 4,
+                                                                    Math.max(36, duration / 30 * 40 - 4),
+                                                                ),
+                                                            }}
+                                                            disabled={!lesson.notebook
+                                                                || lesson.status !== 'scheduled'}
+                                                            onClick={() => onEdit(lesson)}
+                                                        >
+                                                            <span>
+                                                                {time(lesson.startsAt, zone)}
+                                                                {lesson.status === 'scheduled'
+                                                                    && lesson.notebook
+                                                                    && <Pencil size={12} />}
+                                                            </span>
+                                                            <strong>
+                                                                {lesson.group?.name
+                                                                    ?? lesson.student?.fullName
+                                                                    ?? lesson.title}
+                                                            </strong>
+                                                            {lesson.status === 'completed' && (
+                                                                <small>{tr('تم تسجيل الحضور')}</small>
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                                {drafts.map((slot, index) =>
+                                                {
+                                                    const minute = minuteOf(slot.time);
+                                                    if (
+                                                        slot.weekday !== weekday || minute < fromHour * 60
+                                                        || minute >= toHour * 60
+                                                    )
+                                                    {
+                                                        return null;
+                                                    }
+                                                    return (
+                                                        <div
+                                                            className='planner-booking is-draft'
+                                                            key={index}
+                                                            style={
+                                                            {
+                                                                top: position(minute) + 2,
+                                                                height: Math.min(
+                                                                    height - position(minute) - 4,
+                                                                    Math.max(36, slot.duration / 30 * 40 - 4),
+                                                                ),
+                                                            }}
+                                                        >
+                                                            <span>
+                                                                {time(
+                                                                    date.set(
+                                                                        {
+                                                                            hour: Math.floor(minute / 60),
+                                                                            minute: minute % 60,
+                                                                        },
+                                                                    ).toISO()!,
+                                                                    zone,
+                                                                )}
+                                                                <button
+                                                                    aria-label={tr('إزالة الموعد المقترح')}
+                                                                    onClick={() =>
+                                                                        setDrafts(
+                                                                            drafts.filter((_, i) =>
+                                                                                i !== index
+                                                                            ),
+                                                                        )}
+                                                                >
+                                                                    <X size={13} />
+                                                                </button>
+                                                            </span>
+                                                            <strong>
+                                                                {available.find(b => b._id === slot.book)
+                                                                    ?.name}
+                                                            </strong>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
-                                    </div>
-                                );
-                            })}
+                                    );
+                                })}
+                            </div>
                         </div>
-                    </div>
+                    </>
                 )}
             <div className='planner-save-bar'>
                 <div>
@@ -414,7 +441,7 @@ function SlotPicker(
     const [days, setDays] = useState([initial.weekday]);
     const [error, setError] = useState('');
     return (
-        <Modal title={tr('مواعيد المجموعة أو الطالب')} onClose={onClose}>
+        <Modal title={tr('مواعيد المجموعة أو الطالب')} onClose={onClose} fullScreenOnMobile>
             <form
                 className='book-form'
                 onSubmit={e =>

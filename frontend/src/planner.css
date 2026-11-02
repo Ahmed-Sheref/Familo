@@ -1,3 +1,7 @@
+.mobile-week-planner,
+.planner-mobile-copy {
+    display: none;
+}
 .twelve-hour-picker {
     display: flex;
     align-items: center;
@@ -267,6 +271,154 @@
     flex: 1;
 }
 @media (max-width: 700px) {
+    .planner-scroll,
+    .planner-instructions,
+    .planner-desktop-copy,
+    .planner-hours {
+        display: none;
+    }
+    .planner-mobile-copy {
+        display: block;
+    }
+    .mobile-week-planner {
+        display: block;
+        margin-top: 18px;
+    }
+    .mobile-planner-days {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+    }
+    .mobile-planner-days > button {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-height: 64px;
+        border: 1px solid #dfe6d8;
+        border-radius: 12px;
+        background: #fffefa;
+        color: #5c7059;
+        padding: 9px 3px;
+    }
+    .mobile-planner-days strong {
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .mobile-planner-days span {
+        font-size: 11px;
+    }
+    .mobile-planner-days small {
+        position: absolute;
+        inset-inline-end: 4px;
+        top: 3px;
+        font-size: 10px;
+    }
+    .mobile-planner-days > button[aria-pressed='true'] {
+        background: #28624e;
+        border-color: #28624e;
+        color: #fffefa;
+    }
+    .mobile-planner-day-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 22px 0 13px;
+    }
+    .mobile-planner-day-heading h2 {
+        font-size: 15px;
+    }
+    .mobile-planner-day-heading .btn {
+        min-height: 44px;
+        padding: 10px 13px;
+        font-size: 13px;
+    }
+    .mobile-planner-empty {
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        padding: 30px 15px;
+        border: 1px dashed #d8e2d0;
+        border-radius: 14px;
+        color: #71846b;
+        font-size: 13px;
+    }
+    .mobile-planner-entries {
+        display: grid;
+        gap: 10px;
+    }
+    .mobile-planner-entry {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 12px;
+        border: 1px solid #dfe6d8;
+        border-radius: 13px;
+        background: #fffefa;
+        color: #365b44;
+        text-align: start;
+    }
+    .mobile-planner-entry > span:nth-child(2) {
+        flex: 1;
+        min-width: 0;
+    }
+    .mobile-planner-entry strong,
+    .mobile-planner-entry small {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+    .mobile-planner-entry strong {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+    .mobile-planner-entry small {
+        font-size: 11px;
+        margin-top: 4px;
+        color: #7c8c71;
+    }
+    .mobile-planner-entry-time {
+        font-size: 12px;
+        flex-shrink: 0;
+    }
+    .mobile-planner-entry.is-draft {
+        border-style: dashed;
+        background: #f0f5e9;
+    }
+    .modal-backdrop.fullscreen-mobile {
+        padding: 0;
+        align-items: stretch;
+    }
+    .modal-backdrop.fullscreen-mobile .modal {
+        height: 100dvh;
+        max-height: 100dvh;
+        width: 100%;
+        border-radius: 0;
+        border: 0;
+        overscroll-behavior: contain;
+    }
+    .fullscreen-mobile .book-form {
+        padding: 18px 16px max(20px, env(safe-area-inset-bottom));
+    }
+    .fullscreen-mobile .book-form-actions {
+        position: sticky;
+        bottom: 0;
+        padding: 12px 0;
+        background: #fff;
+        border-top: 1px solid #e5eadd;
+    }
+    .fullscreen-mobile .planner-day-picker > div {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .fullscreen-mobile .planner-day-picker label {
+        justify-content: center;
+        min-height: 44px;
+    }
     .planner-controls {
         padding: 15px;
     }

@@ -106,11 +106,13 @@ export function Modal({
     children,
     onClose,
     wide = false,
+    fullScreenOnMobile = false,
 }: {
     title: string;
     children: ReactNode;
     onClose: () => void;
     wide?: boolean;
+    fullScreenOnMobile?: boolean;
 })
 {
     useLanguage();
@@ -166,7 +168,7 @@ export function Modal({
     }, []);
     return (
         <div
-            className='modal-backdrop'
+            className={`modal-backdrop${fullScreenOnMobile ? ' fullscreen-mobile' : ''}`}
             onMouseDown={(e) =>
             {
                 if (e.target === e.currentTarget)

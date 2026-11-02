@@ -1,5 +1,12 @@
 export const clarityEnglish: Record<string, string> =
 {
+    'مخطط الأسبوع للموبايل': 'Mobile weekly planner',
+    'اختار يومًا، وأضف موعد المجموعة أو الطالب.': 'Choose a day, then add a group or student lesson.',
+    'اختار يومًا للتعديل': 'Choose a day to edit',
+    'لا توجد مواعيد لهذا اليوم': 'No lessons planned for this day',
+    'أضف مجموعة أو طالبًا أولًا': 'Add a group or student first',
+    'موعد محفوظ': 'Saved lesson',
+    'جديد، لم يُحفظ بعد': 'New, not saved yet',
     'إلغاء تصفية المجموعة': 'Clear group filter',
     'إلغاء تصفية الطالب': 'Clear student filter',
     'الحضور والحصص': 'Attendance and lessons',

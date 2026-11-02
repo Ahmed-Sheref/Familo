@@ -1,4 +1,4 @@
-# Verification — 2 November 2026
+# Verification — 3 November 2026
 
 The application was verified locally on Windows with Node.js 22.16, an actual isolated MongoDB 7 replica set, and headless Google Chrome.
 
@@ -9,8 +9,8 @@ Visual evidence: `test-results/familo-notebooks-demo-desktop.png`, `familo-noteb
 | Check                                                     | Result                                                                                                                                                  |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | TypeScript checks / production builds for both workspaces | Passed                                                                                                                                                  |
-| REST + MongoDB integration and origin-policy suite        | 85 passed                                                                                                                                               |
-| Browser workflow                                          | 16 passed, including home-first landing, weekly multi-day booking, noon/midnight conversion, attendance, embedded authentication and student collection |
+| REST + MongoDB integration and origin-policy suite        | 86 passed                                                                                                                                               |
+| Browser workflow                                          | 17 passed, including home-first landing, weekly multi-day booking, noon/midnight conversion, attendance, embedded authentication and student collection |
 | Desktop and 390px mobile visual review                    | Passed                                                                                                                                                  |
 | npm dependency audit after upgrades                       | 0 known vulnerabilities                                                                                                                                 |
 | Docker image builds and Compose startup                   | Not run: Docker is not installed on this host                                                                                                           |
@@ -63,3 +63,11 @@ Added transaction tests for a 90-minute, three-subject lesson counting once; ato
 Browser coverage exercises direct daily actions, choosing a new postponement time without leaving the schedule, makeup/replacement linkage, cancellation, three-subject entry, attendance counters, readable allocation descriptions, Saudi Settings labels, actual revenue/attendance figures, group filters, CSV amounts, mobile chart layout and English labels. Test fixtures reset rate-limit stores through middleware hosted only by the disposable Vite test server; production limits and routes are unchanged.
 
 Visual evidence: `test-results/familo-reports-desktop.png`, `familo-reports-mobile-en.png`, and `familo-postpone-with-new-time.png`. Images use the isolated test database; no generated revenue is inserted into real teacher accounts for visual review.
+
+## Production deployment and mobile timetable
+
+Azure runs the API as `familo-api` under PM2, listening on loopback port 4001. Nginx serves its dedicated `/familo/api/` path through the existing HTTPS hostname. The frontend at `https://familo-chi.vercel.app` proxies `/api` to Azure. Atlas database `familo_prod` passed its replica-set/transaction check. Both PM2 applications remained online, and PM2 startup persistence was verified.
+
+Production browser verification passed registration, secure HTTP-only Strict cookies, session reload, group/student creation, attendance and cycle counters, a receipt and paid invoice, report rendering on desktop/mobile, backup export/preview/disk storage, fresh mobile login, logout and rejection of a foreign Origin. The temporary deployment-check owner, its 24 business records and its own backup directory were removed; the real account was preserved.
+
+Mobile timetable editing now selects a weekday and shows its lessons in a list, with a full-screen booking form and multi-day recurrence. An isolated browser test covers 390px and 320px widths, compact Gregorian/Hijri dates, draft removal, six saved sessions across two weeks, editing saved lessons, Arabic/English, and no horizontal page overflow. The complete browser suite contains 17 tests.
