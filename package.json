@@ -12,6 +12,7 @@
         "db:local": "node scripts/local-mongo.mjs",
         "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
         "build": "npm run build -w backend && npm run build -w frontend",
+        "package:azure": "node scripts/package-azure-backend.mjs",
         "test": "npm run test -w backend",
         "test:e2e": "npm run build -w backend && playwright test",
         "seed": "npm run seed -w backend",

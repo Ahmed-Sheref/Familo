@@ -9,7 +9,7 @@ for (const model of Object.values(models))
 {
     await model.init();
 }
-const server = app.listen(env.PORT, () => console.log(`Daftar API listening on port ${env.PORT}`));
+const server = app.listen(env.PORT, env.HOST, () => console.log(`FAMILO API listening on port ${env.PORT}`));
 startAutomaticBackups();
 async function shutdown()
 {

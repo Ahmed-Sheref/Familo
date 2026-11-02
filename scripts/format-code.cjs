@@ -59,7 +59,7 @@ const files = filesIn(root).filter(file =>
 {
     const relative = path.relative(root, file).replaceAll('\\', '/');
     return !relative.endsWith('-lock.json') && (
-        /^(backend\/.*\.ts|frontend\/src\/.*\.(ts|tsx)|frontend\/[^/]+\.(ts|json)|backend\/[^/]+\.json|scripts\/[^/]+\.(mjs|cjs)|tests\/.*\.ts|[^/]+\.(ts|json))$/
+        /^(backend\/.*\.ts|frontend\/src\/.*\.(ts|tsx)|frontend\/[^/]+\.(ts|json)|backend\/[^/]+\.json|deploy\/.*\.cjs|scripts\/[^/]+\.(mjs|cjs)|tests\/.*\.ts|[^/]+\.(ts|json))$/
             .test(relative)
     );
 });

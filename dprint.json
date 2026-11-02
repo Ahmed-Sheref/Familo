@@ -20,6 +20,7 @@
         "backend/**/*.ts",
         "frontend/*.ts",
         "scripts/*.{mjs,cjs}",
+        "deploy/**/*.cjs",
         "tests/**/*.ts",
         "*.ts",
         "*.json",
