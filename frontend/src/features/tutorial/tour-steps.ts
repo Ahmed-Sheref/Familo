@@ -2,111 +2,112 @@ export const tourSteps = [
     {
         route: '/',
         target: '.home-schedule',
-        title: ['مساحتك خطوة بخطوة', 'Your workspace, step by step'],
+        title: ['مساحتك في ٣ مراحل بسيطة', 'Your workspace in 3 simple stages'],
         body: [
-            'هنمشي معًا من إضافة الطالب لحد تحصيل المستحقات، مع أمثلة للتأجيل والتعويض. الجولة للشرح فقط ولا تحفظ أي بيانات.',
-            'Follow the journey from adding students to collecting payments, including postponements and makeups. This tour explains the workflow without saving any data.',
+            'نبدأ بالطلاب والمجموعات، بعدها الحصص، وفي الآخر الحساب والمتابعة. تقدر ترجع أو توقف الشرح في أي وقت، ومش هنحفظ أي بيانات.',
+            'Start with students and groups, then lessons, then payments and follow-up. Go back or stop whenever you like. This tour saves no records.',
         ],
     },
     {
         route: '/students',
         target: '.page-actions',
-        title: ['ابدأ بإضافة الطالب', 'Start with a student'],
+        title: ['١. ضيف الطالب', '1. Add a student'],
         body: [
-            'من إضافة طالب، اكتب الاسم. الهاتف وبيانات ولي الأمر اختيارية. الطالب المسجل يمكن اختياره لاحقًا داخل مجموعة بدون إنشاء ملف مكرر.',
-            'Choose Add student and enter a name. Phone and guardian details are optional. Reuse this profile when adding the student to a group.',
+            'اضغط إضافة طالب واكتب اسمه. تقدر تكمل الهاتف وبيانات ولي الأمر بعدين.',
+            'Choose Add student and enter a name. Phone and guardian details can wait.',
         ],
     },
     {
         route: '/groups',
         target: '.page-actions',
-        title: ['كوّن المجموعة بطلابها', 'Create a group with its students'],
+        title: ['٢. اختار طلاب المجموعة', '2. Choose the group’s students'],
         body: [
-            'افتح مجموعة جديدة، ثم طلاب المجموعة. اختار طلابًا مسجلين أو اكتب أسماء جديدة، أو استخدم الاثنين معًا. وبعد الحفظ تقدر تضيف طلابًا آخرين من صفحة المجموعة.',
-            'Open New group, then Group students. Select registered students, enter new names, or combine both. Add more students later from the group page.',
+            'من مجموعة جديدة، اكتب الاسم واختار طلاب مسجلين أو أضف أسماء جديدة. بعد الحفظ هتفتح صفحة المجموعة بطلابها.',
+            'Open New group, enter its name, and choose registered students or add new names. Saving opens the group with its members.',
         ],
     },
     {
         route: '/schedule',
         target: '.book-heading-actions',
-        title: ['احجز الحصة وحدد نظام الحساب', 'Book a lesson and set the billing arrangement'],
+        title: ['٣. احجز موعد الحصة', '3. Book a lesson time'],
         body: [
-            'إضافة موعد تحجز حصة فردية أو للمجموعة. عند أول حجز حدد عدد حصص الدورة وسعرها، أو نظام الترم. الحجز وحده لا يسجل حضورًا ولا يستهلك حصة.',
-            'Add a lesson time for an individual or group. Set the cycle count and price, or term arrangement, when first needed. Booking alone does not record attendance or consume a lesson.',
-        ],
-    },
-    {
-        route: '/schedule',
-        target: '.schedule-card.is-scheduled .schedule-actions-menu',
-        fallback: '.book-page-heading',
-        title: ['سيناريو: تأجيل الحصة', 'Scenario: postpone a lesson'],
-        body: [
-            'من خيارات الحصة المجدولة اختر تأجيل الحصة، وحدد الموعد البديل أو اختار تحديده لاحقًا. الموعد المؤجل لا يزيد عدّاد الحصص. عند وجود تعارض في الموعد الجديد لن تُحفظ العملية جزئيًا.',
-            'For a scheduled lesson, open Lesson options and choose Postpone lesson. Choose a replacement time or arrange it later. Postponement does not advance the count. A conflicting replacement prevents the whole change.',
-        ],
-        example: [
-            'مثال: طالب حضر ٢ من ٤ حصص. تأجيل موعده يترك العداد ٢ من ٤.',
-            'Example: a student has attended 2 of 4 lessons. Postponing the next appointment leaves the count at 2 of 4.',
-        ],
-    },
-    {
-        route: '/schedule',
-        target: '.schedule-actions-menu',
-        fallback: '.book-page-heading',
-        title: ['سيناريو: حصة تعويضية', 'Scenario: a makeup lesson'],
-        body: [
-            'للحصة المؤجلة التي لم يُحجز بديلها، افتح خيارات الحصة ثم حصة تعويضية وحدد الموعد. التعويض يظل مرتبطًا بالحصة الأصلية. لو الحصة الأصلية كانت محسوبة، الربط يمنع احتسابها مرتين.',
-            'For a postponed lesson without a replacement, open Lesson options and choose Makeup lesson. Book its time and keep its link to the original lesson. If the original was already counted, the link prevents double counting.',
-        ],
-        example: [
-            'مثال: الموعد الأصلي مؤجل والعداد ٢ من ٤. بعد تأكيد حضور البديل يصبح ٣ من ٤، وليس ٤ من ٤.',
-            'Example: the original was postponed at 2 of 4. Confirming attendance at its replacement advances the count to 3 of 4, not 4 of 4.',
+            'اختار إضافة موعد، وحدد الطالب أو المجموعة والوقت. عند أول حجز حدد نظام الحساب. الحجز وحده لا يحسب حصة.',
+            'Choose Schedule a lesson, select the student or group and time, and set billing when first needed. Booking alone does not count a lesson.',
         ],
     },
     {
         route: '/schedule',
         target: '.schedule-card',
         fallback: '.book-page-heading',
-        title: ['أكد الحضور لكل طالب', 'Confirm each student’s attendance'],
+        title: ['٤. أكد الحضور', '4. Confirm attendance'],
         body: [
-            'اضغط تسجيل الحضور، ثم الكل حاضر أو حدد الغائبين، وبعدها أكد. في دورات الحصص تُحسب الحصة للحاضر فقط، وكل طالب في المجموعة له عدّاد مستقل.',
-            'Choose Record attendance, then Everyone is present or select absent students, and confirm. In lesson cycles, attendance advances the present student’s own count. Group students progress independently.',
+            'عند الحصة اختار تسجيل الحضور: الكل حاضر، أو حدد الغائبين، ثم أكد. في دورة الحصص، عداد كل طالب حاضر يزيد حصة واحدة.',
+            'Choose Record attendance: everyone present, or select absences, then confirm. In lesson cycles, each present student’s count increases by one.',
+        ],
+    },
+    {
+        route: '/schedule',
+        target: '.schedule-card.is-scheduled .schedule-actions-menu',
+        fallback: '.book-page-heading',
+        title: ['لو الموعد اتغيّر: تأجيل الحصة', 'If the time changes: postpone'],
+        body: [
+            'افتح خيارات الحصة المجدولة ← تأجيل الحصة. اختار موعدًا بديلًا، أو حدده لاحقًا. التأجيل لا يزيد العداد.',
+            'Open a scheduled lesson’s options → Postpone lesson. Choose a replacement time or arrange it later. Postponement leaves the count unchanged.',
+        ],
+        example: [
+            'مثال: الطالب عنده ٢ من ٤. بعد التأجيل: يفضل ٢ من ٤.',
+            'Example: 2 of 4 lessons before postponement → still 2 of 4 afterwards.',
+        ],
+    },
+    {
+        route: '/schedule',
+        target:
+            '.schedule-card.is-postponed .schedule-actions-menu, .schedule-card.is-completed .schedule-actions-menu',
+        fallback: '.book-page-heading',
+        title: ['لما تحدد البديل: الحصة التعويضية', 'When you arrange a replacement: makeup'],
+        body: [
+            'لو الحصة المؤجلة لسه مالهاش بديل، اختار حصة تعويضية من خياراتها وحدد الموعد. ربطها بالأصل يمنع حساب الحصة مرتين.',
+            'If a postponed lesson has no replacement yet, choose Makeup lesson from its options and set the time. Its link to the original prevents double counting.',
+        ],
+        example: [
+            'مثال: العداد ٢ من ٤. بعد حضور التعويض وتأكيده: ٣ من ٤.',
+            'Example: 2 of 4 → confirm attendance at the replacement → 3 of 4.',
         ],
     },
     {
         route: '/notebooks',
         target: '.book-page-heading',
-        title: ['تابع تقدم الحصص', 'Follow lesson progress'],
+        title: ['راجع تقدم كل طالب', 'Review each student’s progress'],
         body: [
-            'افتح سجل المجموعة أو الطالب لمراجعة الحضور والدورات. الطالب المنضم لاحقًا يبدأ تاريخه الخاص ولا يرث حضور الحصص السابقة.',
-            'Open a group or individual lesson register to review attendance and cycles. A student who joins later starts their own history without inheriting previous attendance.',
+            'افتح سجل المجموعة أو الطالب لمراجعة الحضور والدورات. كل طالب له عداد مستقل، حتى لو انضم للمجموعة متأخرًا.',
+            'Open the group or student register to review attendance and cycles. Every student has their own count, including late joiners.',
         ],
     },
     {
         route: '/collection',
         target: '.account-directory',
-        title: ['من اكتمال الدورة للتحصيل', 'From a completed cycle to collection'],
+        title: ['استلم الدفعة', 'Record a payment'],
         body: [
-            'اختار الطالب لعرض حسابه. في نظام دورات الحصص، المبلغ يستحق عند اكتمال دورة الطالب نفسه. سجّل دفعة كاملة أو جزئية؛ كل دفعة تسدد أقدم مستحقاته أولًا. في نظام الترم يكون موعد الاستحقاق آخر يوم فيه.',
-            'Select a student to open their account. A lesson cycle becomes due when that student completes it. Record a full or partial payment; receipts settle the oldest dues first. Term billing is due on the term’s final day.',
+            'اختار الطالب لعرض حسابه. في دورة الحصص، المبلغ يستحق لما يكمل عدد حصصه. تقدر تسجل دفعة كاملة أو جزئية. في الترم، الاستحقاق آخر يوم فيه.',
+            'Select a student to open their account. Lesson-cycle payment is due when their count is complete. Record a full or partial payment. Term billing is due on its final day.',
         ],
     },
     {
         route: '/collection',
         target: '.account-directory',
-        title: ['جهّز ملخصًا لولي الأمر', 'Prepare a parent summary'],
+        title: ['شارك المتابعة مع ولي الأمر', 'Share progress with the parent'],
         body: [
-            'من حساب الطالب افتح ملخص لولي الأمر، وراجع تواريخ الحضور والتأجيل والتعويض ثم انسخ الرسالة. الملخص لا يتضمن الملاحظات الخاصة أو المطالبات المالية، والإرسال يتم بواسطتك.',
-            'Open Parent summary from the student account, review attendance, postponed and makeup dates, then copy the message. It excludes private notes and financial demands. You send it yourself.',
+            'من حساب الطالب افتح ملخص لولي الأمر. راجع الرسالة وانسخها لإرسالها بنفسك؛ فيها الحضور والتأجيل والتعويض، بدون الملاحظات الخاصة أو المطالبات المالية.',
+            'Open Parent summary from the student account. Review and copy the attendance, postponement and makeup summary to send yourself. Private notes and financial demands stay out.',
         ],
     },
     {
         route: '/settings',
         target: '.notebook-main h1',
-        title: ['الإعدادات والنسخ الاحتياطي', 'Settings and backups'],
+        title: ['جاهز تبدأ', 'You’re ready to start'],
         body: [
-            'راجع العملة والتوقيت، واحتفظ بنسخة احتياطية من مساحتك. تقدر تنهي الجولة الآن وترجع لها في أي وقت من زر شرح البرنامج.',
-            'Review the currency and timezone, and keep a backup of your workspace. Finish the tour now and replay it at any time using Start tutorial.',
+            'من الإعدادات راجع العملة والتوقيت واحتفظ بنسخة احتياطية. اضغط ابدأ الاستخدام وهنرجعك للمكان اللي بدأت منه. وزر شرح البرنامج موجود وقت ما تحتاجه.',
+            'Review currency, timezone and backups in Settings. Finish to return to where you started. Start tutorial is always there when you need it.',
         ],
     },
 ] as const;

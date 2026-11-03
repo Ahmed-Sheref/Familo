@@ -1,8 +1,9 @@
 import { CalendarDays, ChevronDown, House, LogOut, Settings2, Users, UsersRound, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { LanguageSwitch } from '../components/LanguageSwitch';
+import { Spinner } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ProductTour } from '../features/tutorial/ProductTour';
@@ -120,7 +121,9 @@ export function AppLayout()
                 </div>
             </header>
             <main className={`notebook-main${location.pathname === '/' ? ' notebook-main-home' : ''}`}>
-                <Outlet />
+                <Suspense fallback={<Spinner />}>
+                    <Outlet />
+                </Suspense>
             </main>
         </div>
     );

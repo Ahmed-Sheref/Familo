@@ -81,6 +81,53 @@
     display: block;
     height: 100%;
     background: #28624e;
+    transition: width 0.25s ease;
+}
+.tour-chapters {
+    display: flex;
+    gap: 6px;
+    margin-block: 8px 12px;
+}
+.tour-chapters span {
+    flex: 1;
+    padding: 8px 5px;
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #657366;
+    background: #eff2eb;
+}
+.tour-chapters .current {
+    color: #1f4e3e;
+    background: #e1ecdf;
+    font-weight: 600;
+}
+.tour-step-state {
+    min-height: 24px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #657366;
+}
+.tour-content {
+    animation: tour-step-in 0.18s ease-out;
+}
+@keyframes tour-step-in {
+    from {
+        opacity: 0.4;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tour-content {
+        animation: none;
+    }
+    .tour-progress span {
+        transition: none;
+    }
 }
 .tour-actions {
     display: flex;

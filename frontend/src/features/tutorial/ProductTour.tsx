@@ -15,6 +15,8 @@ export function ProductTour()
     const location = useLocation();
     const [index, setIndex] = useState<number | null>(null);
     const [highlight, setHighlight] = useState<Highlight | null>(null);
+    const [readyStep, setReadyStep] = useState<number | null>(null);
+    const startRoute = useRef('/');
     const launch = useRef<HTMLButtonElement>(null);
     const dialog = useRef<HTMLDivElement>(null);
     const background = useRef<HTMLElement | null>(null);
@@ -23,7 +25,18 @@ export function ProductTour()
     const description = useId();
     const entry = index === null ? null : tourSteps[index];
     const text = (ar: string, en: string) => language === 'ar' ? ar : en;
-    const close = () => setIndex(null);
+    const close = () =>
+    {
+        setIndex(null);
+        navigate(startRoute.current);
+    };
+    const ready = readyStep === index && !!highlight && location.pathname === entry?.route;
+    const chapter = index !== null && index >= 8 ? 2 : index !== null && index >= 4 ? 1 : 0;
+    const chapters = [
+        text('تجهيز مساحتك', 'Set up your workspace'),
+        text('متابعة الحصص', 'Manage lessons'),
+        text('الحساب والمتابعة', 'Payments and follow-up'),
+    ];
     useEffect(() =>
     {
         if (index === null)
@@ -53,6 +66,7 @@ export function ProductTour()
             return;
         }
         setHighlight(null);
+        setReadyStep(null);
         if (location.pathname !== entry.route)
         {
             navigate(entry.route);
@@ -72,18 +86,30 @@ export function ProductTour()
             if (scrolled !== element)
             {
                 scrolled = element;
-                element.scrollIntoView({ block: 'start', behavior: 'instant' });
-                window.scrollBy({ top: -16, behavior: 'instant' });
+                window.scrollTo(
+                    {
+                        top: Math.max(0, window.scrollY + element.getBoundingClientRect().top - 24),
+                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                            ? 'instant'
+                            : 'smooth',
+                    },
+                );
             }
             const box = element.getBoundingClientRect();
+            const x = Math.max(6, box.left - 6);
+            const y = Math.max(6, box.top - 6);
+            const right = Math.min(innerWidth - 6, box.right + 6);
+            const bottom = Math.min(innerHeight - 6, box.bottom + 6);
+            if (right <= x || bottom <= y)
+            {
+                setHighlight(null);
+                setReadyStep(null);
+                return;
+            }
             setHighlight(
-                {
-                    x: Math.max(6, box.left - 6),
-                    y: Math.max(6, box.top - 6),
-                    width: Math.min(box.width + 12, innerWidth - 12),
-                    height: Math.min(box.height + 12, innerHeight - 12),
-                },
+                { x, y, width: right - x, height: bottom - y },
             );
+            setReadyStep(index);
         };
         const schedule = () =>
         {
@@ -114,7 +140,11 @@ export function ProductTour()
                 ref={launch}
                 type='button'
                 className='tour-launch'
-                onClick={() => setIndex(0)}
+                onClick={() =>
+                {
+                    startRoute.current = location.pathname + location.search;
+                    setIndex(0);
+                }}
                 aria-label={text('شرح البرنامج', 'Start tutorial')}
                 title={text('شرح البرنامج', 'Start tutorial')}
             >
@@ -148,6 +178,7 @@ export function ProductTour()
                         aria-modal='true'
                         aria-labelledby={heading}
                         aria-describedby={description}
+                        aria-busy={!ready}
                         tabIndex={-1}
                         onKeyDown={event =>
                         {
@@ -194,11 +225,29 @@ export function ProductTour()
                                 <X size={20} />
                             </button>
                         </div>
-                        <h2 id={heading}>{entry.title[language === 'ar' ? 0 : 1]}</h2>
-                        <p id={description}>{entry.body[language === 'ar' ? 0 : 1]}</p>
-                        {'example' in entry && (
-                            <div className='tour-example'>{entry.example[language === 'ar' ? 0 : 1]}</div>
-                        )}
+                        <div className='tour-chapters' aria-label={text('مراحل الشرح', 'Tour chapters')}>
+                            {chapters.map((label, position) => (
+                                <span
+                                    key={position}
+                                    className={position === chapter ? 'current' : ''}
+                                    aria-current={position === chapter ? 'step' : undefined}
+                                >
+                                    {new Intl.NumberFormat(language).format(position + 1)}. {label}
+                                </span>
+                            ))}
+                        </div>
+                        <div className='tour-content' key={index}>
+                            <h2 id={heading}>{entry.title[language === 'ar' ? 0 : 1]}</h2>
+                            <p id={description}>{entry.body[language === 'ar' ? 0 : 1]}</p>
+                            {'example' in entry && (
+                                <div className='tour-example'>{entry.example[language === 'ar' ? 0 : 1]}</div>
+                            )}
+                        </div>
+                        <div className='tour-step-state' role='status'>
+                            {!ready
+                                ? text('لحظة، بنوصل للجزء المطلوب…', 'Getting the next step ready…')
+                                : text('خد وقتك، وبعدها اضغط التالي.', 'Take your time, then choose Next.')}
+                        </div>
                         <div
                             className='tour-progress'
                             role='progressbar'
@@ -221,6 +270,7 @@ export function ProductTour()
                             <button
                                 type='button'
                                 className='tour-next'
+                                disabled={!ready}
                                 onClick={() =>
                                 {
                                     if (index < tourSteps.length - 1)
