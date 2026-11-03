@@ -7,6 +7,7 @@ import {
     ChevronRight,
     CircleX,
     Clock3,
+    Maximize2,
     Pencil,
     Plus,
     Users,
@@ -21,6 +22,8 @@ import { Empty, ErrorState, Modal, Spinner } from '../components/UI';
 import { useAttendanceFeedback } from '../context/AttendanceFeedbackContext';
 import { DEFAULT_BILLING_RULES } from '../features/lesson-register/RecordFields';
 import { prepareScheduleTarget } from '../features/schedule/prepare-schedule-target';
+import { ScheduleCalendar } from '../features/schedule/ScheduleCalendar';
+import { ScheduleOverview } from '../features/schedule/ScheduleOverview';
 import { ScheduleTargetSetup } from '../features/schedule/ScheduleTargetSetup';
 import { useScheduleTargets } from '../features/schedule/useScheduleTargets';
 import { useAction, useSettings } from '../hooks/useData';
@@ -44,6 +47,7 @@ export function Schedule()
     const [editing, setEditing] = useState<RecordData>();
     const [focused, setFocused] = useState<RecordData>();
     const [planning, setPlanning] = useState(false);
+    const [overview, setOverview] = useState(false);
     const [view, setView] = useState<'day' | 'week' | 'month'>('day');
     const query = useQuery(
         {
@@ -123,6 +127,16 @@ export function Schedule()
                     </button>
                 ))}
             </div>
+            <button
+                className='btn secondary schedule-expand'
+                aria-haspopup='dialog'
+                aria-expanded={overview}
+                disabled={!selected.isValid}
+                onClick={() => setOverview(true)}
+            >
+                <Maximize2 size={19} />
+                {tr('عرض الجدول كاملًا')}
+            </button>
             <div className='schedule-day-bar'>
                 <div className='schedule-day-arrows'>
                     <button
@@ -166,6 +180,20 @@ export function Schedule()
                     <DatePicker aria-label={tr('اختار يوم')} value={day} onChange={setDay} />
                 </div>
             </div>
+            {overview && (
+                <ScheduleOverview
+                    day={day}
+                    initialView={view === 'month' ? 'month' : 'week'}
+                    zone={zone}
+                    onClose={() => setOverview(false)}
+                    onLesson={setFocused}
+                    onDay={value =>
+                    {
+                        setDay(value);
+                        setView('day');
+                    }}
+                />
+            )}
             {query.isPending
                 ? <Spinner />
                 : query.error
@@ -375,107 +403,6 @@ export function Schedule()
                 </Modal>
             )}
         </div>
-    );
-}
-
-function ScheduleCalendar({ view, day, lessons, zone, onLesson, onDay }: {
-    view: 'week' | 'month';
-    day: string;
-    lessons: RecordData[];
-    zone: string;
-    onLesson: (lesson: RecordData) => void;
-    onDay: (day: string) => void;
-})
-{
-    const selected = DateTime.fromISO(day);
-    const first = view === 'month' ? selected.startOf('month') : selected;
-    const start = first.minus({ days: (first.weekday + 1) % 7 });
-    const days = Array.from(
-        { length: view === 'week' ? 7 : Math.ceil(((first.weekday + 1) % 7 + first.daysInMonth!) / 7) * 7 },
-        (_, i) => start.plus({ days: i }),
-    );
-    const grouped = new Map<string, RecordData[]>();
-    for (const lesson of lessons)
-    {
-        const key = DateTime.fromISO(lesson.startsAt).setZone(zone).toISODate()!;
-        grouped.set(key, [...(grouped.get(key) ?? []), lesson]);
-    }
-    const today = DateTime.now().setZone(zone).toISODate();
-    return (
-        <section
-            className='schedule-calendar-section'
-            aria-label={tr(view === 'week' ? 'الجدول الأسبوعي' : 'الجدول الشهري')}
-        >
-            <p className='calendar-scroll-hint'>
-                {tr('اضغط على الحصة لتعديلها أو تسجيل الحضور. اسحب الجدول لعرض باقي الأيام.')}
-            </p>
-            <div className='schedule-calendar-scroll' tabIndex={0} aria-label={tr('جدول يمكن تمريره أفقيًا')}>
-                <div className={`schedule-calendar-grid view-${view}`}>
-                    {Array.from(
-                        { length: 7 },
-                        (_, i) => (
-                            <div className='schedule-weekday' key={`weekday-${i}`}>
-                                {start.plus({ days: i }).setLocale(getLocale()).toFormat('cccc')}
-                            </div>
-                        ),
-                    )}
-                    {days.map(current =>
-                    {
-                        const iso = current.toISODate()!;
-                        const items = grouped.get(iso) ?? [];
-                        const displayed = view === 'month' ? items.slice(0, 3) : items;
-                        return (
-                            <section
-                                key={iso}
-                                className={`schedule-calendar-day ${iso === today ? 'today' : ''} ${
-                                    view === 'month' && current.month !== selected.month
-                                        ? 'outside-month'
-                                        : ''
-                                }`}
-                            >
-                                <button
-                                    className='calendar-date-button'
-                                    aria-label={date(iso, zone)}
-                                    onClick={() => onDay(iso)}
-                                >
-                                    {current.setLocale(getLocale()).toFormat(view === 'week' ? 'd LLL' : 'd')}
-                                    {items.length > 0 && <small>{number(items.length)}</small>}
-                                </button>
-                                <div className='calendar-day-lessons'>
-                                    {displayed.map(lesson => (
-                                        <button
-                                            className={`calendar-lesson ${lesson.status}`}
-                                            key={lesson._id}
-                                            onClick={() => onLesson(lesson)}
-                                        >
-                                            <span>
-                                                {time(lesson.startsAt, zone)}
-                                                {lesson.status === 'completed' && <Check size={13} />}
-                                            </span>
-                                            <strong>
-                                                {lesson.group?.name ?? lesson.student?.fullName
-                                                    ?? lesson.title}
-                                            </strong>
-                                        </button>
-                                    ))}
-                                </div>
-                                {items.length > displayed.length && (
-                                    <button
-                                        className='calendar-more'
-                                        onClick={() => onDay(iso)}
-                                    >
-                                        {tr('{0} حصص أخرى', { 0: number(items.length - displayed.length) })}
-                                    </button>
-                                )}
-                                {view === 'week' && !items.length && (
-                                    <span className='calendar-free-day'>{tr('لا توجد حصص')}</span>
-                                )}
-                            </section>
-                        );
-                    })}
-                </div>
-            </div>
-        </section>
     );
 }
 

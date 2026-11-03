@@ -70,10 +70,16 @@ Azure runs the API as `familo-api` under PM2, listening on loopback port 4001. N
 
 Production browser verification passed registration, secure HTTP-only Strict cookies, session reload, group/student creation, attendance and cycle counters, a receipt and paid invoice, report rendering on desktop/mobile, backup export/preview/disk storage, fresh mobile login, logout and rejection of a foreign Origin. The temporary deployment-check owner, its 24 business records and its own backup directory were removed; the real account was preserved.
 
-Mobile timetable editing now selects a weekday and shows its lessons in a list, with a full-screen booking form and multi-day recurrence. An isolated browser test covers 390px and 320px widths, compact Gregorian/Hijri dates, draft removal, six saved sessions across two weeks, editing saved lessons, Arabic/English, and no horizontal page overflow. The complete browser suite contains 20 tests.
+Mobile timetable editing now selects a weekday and shows its lessons in a list, with a full-screen booking form and multi-day recurrence. An isolated browser test covers 390px and 320px widths, compact Gregorian/Hijri dates, draft removal, six saved sessions across two weeks, editing saved lessons, Arabic/English, and no horizontal page overflow.
 
 ## Complete mobile review and direct student booking
 
 Mobile navigation labels have independent centered rows beneath their icons. General data tables become labeled cards on phones, while the lesson register keeps its specialized layout. Forms use touch-sized controls and readable text, with a full-width search field and consistent action buttons. The layout audit visits 17 routes at 320px, 390px and 768px in Arabic and English, checks icon/text centers and horizontal overflow, and inspects group dialogs.
 
 A real UI test creates a student from Students, books four individual sessions over two weeks without a duplicate student or mandatory subject, and records one attendance credit. It also creates a group with a name alone, edits it to two subjects, adds the existing student from the booking form, and saves the schedule without starting a paid cycle. Integration tests cover unlimited capacity, retaining explicit capacity limits, and inheritance of group subjects.
+
+## Mobile timetable overview
+
+The timetable now has an expanded view that fills the phone screen. It shows the week as seven compact daily rows, or the entire month as seven fitted columns with lesson counts. Teachers can move between periods, tap a day for its full list, or open a lesson's existing attendance and editing controls. Weekly rows show the first lesson and a button for the remaining lessons. The regular mobile week and month views also fit the screen without horizontal dragging.
+
+Five browser checks passed: the new full-screen overview at 390px and 320px, Arabic/English, period navigation, day and lesson selection; existing scheduling, attendance and recurring edits; and the two layout audits across 17 routes and three widths. Visual evidence: `test-results/familo-overview-week-mobile.png`, `familo-overview-month-mobile.png`, `familo-overview-month-mobile-en.png` and `familo-overview-week-mobile-en.png`. These checks use the isolated test database.

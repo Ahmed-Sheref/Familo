@@ -1,5 +1,10 @@
 export const clarityEnglish: Record<string, string> =
 {
+    'الجدول كاملًا': 'Full timetable',
+    'عرض الجدول كاملًا': 'Open full timetable',
+    'فترة العرض الموسع': 'Expanded timetable period',
+    'اضغط على اليوم لعرض حصصه.': 'Tap a day to see its lessons.',
+    'اضغط على الحصة لعرض تفاصيلها أو تسجيل الحضور.': 'Tap a lesson for details or attendance.',
     'المواد (اختياري)': 'Subjects (optional)',
     'الحد الأقصى للطلاب (اختياري)': 'Maximum students (optional)',
     'بدون حد أقصى': 'No limit',
@@ -71,7 +76,7 @@ export const clarityEnglish: Record<string, string> =
     'فترة التقرير': 'Report period',
     'هذا الأسبوع': 'This week',
     'هذا الشهر': 'This month',
-    'الشهر السابق': 'Last month',
+    'الشهر السابق': 'Previous month',
     'تصفية التقرير': 'Filter report',
     'تصفية حسب الطالب': 'Filter by student',
     'تصفية حسب المجموعة': 'Filter by group',
