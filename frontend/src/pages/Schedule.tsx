@@ -38,11 +38,16 @@ export function Schedule()
     useLanguage();
     const [searchParams, setSearchParams] = useSearchParams();
     const groupTarget = searchParams.get('group');
+    const studentTarget = searchParams.get('student');
     const { data: config } = useSettings();
     const zone = config?.timezone ?? DEFAULT_TIMEZONE;
     const today = DateTime.now().setZone(zone).toISODate()!;
-    const [day, setDay] = useState(today);
-    const [adding, setAdding] = useState(Boolean(groupTarget));
+    const [day, setDay] = useState(() =>
+        DateTime.fromISO(searchParams.get('day') ?? '').isValid ? searchParams.get('day')! : today
+    );
+    const [adding, setAdding] = useState(
+        Boolean(groupTarget || studentTarget || searchParams.get('new') === '1'),
+    );
     const [checking, setChecking] = useState<RecordData>();
     const [editing, setEditing] = useState<RecordData>();
     const [focused, setFocused] = useState<RecordData>();
@@ -66,6 +71,10 @@ export function Schedule()
             ).toISODate()!,
         );
     const selected = DateTime.fromISO(day);
+    const linkedAttendance = query.data?.find(lesson =>
+        lesson._id === searchParams.get('attendance') && lesson.notebook && lesson.status === 'scheduled'
+    );
+    const attendanceTarget = checking ?? linkedAttendance;
     if (planning)
     {
         return (
@@ -105,7 +114,7 @@ export function Schedule()
                 {view !== 'week' && (
                     <div className='book-heading-actions'>
                         <button
-                            className='btn primary'
+                            className='btn secondary'
                             disabled={weeklyPending}
                             onClick={() => setPlanning(true)}
                         >
@@ -113,7 +122,7 @@ export function Schedule()
                             {tr('تعديل الجدول الأسبوعي')}
                         </button>
                         <button
-                            className='btn secondary'
+                            className='btn primary'
                             disabled={weeklyPending}
                             onClick={() => setAdding(true)}
                         >
@@ -342,11 +351,15 @@ export function Schedule()
                     day={day}
                     zone={zone}
                     onSaved={setDay}
-                    initialTarget={groupTarget ? `group:${groupTarget}` : undefined}
+                    initialTarget={groupTarget
+                        ? `group:${groupTarget}`
+                        : studentTarget
+                        ? `individual:student:${studentTarget}`
+                        : undefined}
                     onClose={() =>
                     {
                         setAdding(false);
-                        if (groupTarget)
+                        if (groupTarget || studentTarget || searchParams.has('new'))
                         {
                             setSearchParams({}, { replace: true });
                         }
@@ -362,7 +375,21 @@ export function Schedule()
                     onClose={() => setEditing(undefined)}
                 />
             )}
-            {checking && <CheckAttendance lesson={checking} onClose={() => setChecking(undefined)} />}
+            {attendanceTarget && (
+                <CheckAttendance
+                    lesson={attendanceTarget}
+                    onClose={() =>
+                    {
+                        setChecking(undefined);
+                        if (searchParams.has('attendance'))
+                        {
+                            const params = new URLSearchParams(searchParams);
+                            params.delete('attendance');
+                            setSearchParams(params, { replace: true });
+                        }
+                    }}
+                />
+            )}
             {focused && (
                 <Modal
                     title={focused.group?.name ?? focused.student?.fullName ?? focused.title}

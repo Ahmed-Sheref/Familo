@@ -1,5 +1,44 @@
 export const workspaceEnglish: Record<string, string> =
 {
+    'راجع المستحقات وسجّل الدفعة': 'Review the balance and record a payment',
+    'فيه مستحقات جاهزة للتحصيل. افتح حساب الطالب وسجّل اللي استلمته.':
+        'A payment is due. Open the student account and record what you received.',
+    'تحصيل دفعة': 'Collect a payment',
+    'في انتظار أول حضور': 'Waiting for first attendance',
+    'خطوة واحدة في كل مرة. نبدأ باللي محتاجه دلوقتي.': 'One step at a time. Start with what you need now.',
+    'نجهّز أول حصة': 'Set up your first lesson',
+    'خطوتك التالية': 'Your next step',
+    'ابدأ بطلابك': 'Start with your students',
+    'بتدرّس لطالب لوحده ولا لمجموعة؟ اختار البداية المناسبة.':
+        'Do you teach an individual or a group? Choose where to begin.',
+    'أضيف طالب فردي': 'Add an individual student',
+    'أعمل مجموعة': 'Create a group',
+    'بداية بسيطة': 'A simple start',
+    'أضف طلابك': 'Add your students',
+    'احجز الموعد': 'Book a time',
+    'سجّل الحضور': 'Confirm attendance',
+    'أضف طلاب مجموعتك': 'Add your group’s students',
+    'المجموعة جاهزة. أضف طلابها من صفحتها، وبعدها احجز الحصة.':
+        'Your group is ready. Add its students, then book a lesson.',
+    'افتح المجموعة وأضف الطلاب': 'Open the group and add students',
+    'سجّل حضور حصتك': 'Record your lesson’s attendance',
+    'افتح الحصة، اختار الحاضرين، وأكد. عدّاد كل طالب يتحدث تلقائيًا.':
+        'Open the lesson, choose who attended, and confirm. Student progress updates automatically.',
+    'تسجيل حضور الحصة': 'Record lesson attendance',
+    'احجز موعد حصتك': 'Book your lesson time',
+    'طلابك جاهزين. اختار الطالب أو المجموعة وحدد الموعد.':
+        'Your students are ready. Choose the student or group and a time.',
+    'حجز حصة': 'Book a lesson',
+    'حصص اليوم': 'Today’s lessons',
+    'عرض الجدول': 'View timetable',
+    'لا توجد حصص بانتظار الحضور اليوم. تقدر تحجز موعدًا جديدًا من فوق.':
+        'No lessons are waiting for attendance today. You can book a new time above.',
+    'لما تحتاج': 'When you need them',
+    'طلابك': 'Your students',
+    'مجموعاتك': 'Your groups',
+    'المستحقات والدفعات': 'Balances and payments',
+    'المزيد من الأدوات': 'More tools',
+    'جاهز لحجز أول حصة': 'Ready to book a first lesson',
     'اسم الطالب': 'Student name',
     'الرئيسية': 'Home',
     'مساحتك في FAMILO': 'Your FAMILO workspace',

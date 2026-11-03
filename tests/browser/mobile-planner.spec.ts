@@ -38,7 +38,7 @@ test('mobile date stays compact and the inline weekly editor books days without 
     await expect(page.locator('.today-hijri')).toBeVisible();
     expect((await page.locator('.today-date').boundingBox())!.height).toBeLessThan(65);
     await page.screenshot({ path: 'test-results/familo-home-compact-mobile.png', fullPage: true });
-    await page.getByRole('link', { name: 'افتح جدولك', exact: true }).click();
+    await page.locator('.notebook-navigation').getByRole('link', { name: 'جدول الحصص', exact: true }).click();
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
     const mobile = page.locator('.week-agenda');
     await expect(mobile).toBeVisible();

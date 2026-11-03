@@ -169,11 +169,17 @@ export function GroupDetails()
                 ].filter(Boolean).join(' · ')}
                 actions={
                     <>
-                        <button className='btn primary' onClick={() => setAdd(true)}>
+                        <button
+                            className={`btn ${members.data?.length ? 'secondary' : 'primary'}`}
+                            onClick={() => setAdd(true)}
+                        >
                             <Plus size={18} />
                             {tr('إضافة طالب')}
                         </button>
-                        <Link className='btn secondary' to={`/schedule?group=${id}`}>
+                        <Link
+                            className={`btn ${members.data?.length ? 'primary' : 'secondary'}`}
+                            to={`/schedule?group=${id}`}
+                        >
                             <CalendarDays size={18} />
                             {tr('حجز حصة للمجموعة')}
                         </Link>
@@ -236,7 +242,9 @@ export function GroupDetails()
                                                     : tr('{0} حصة', { '0': number(sub.remainingCredits) })}
                                             </strong>
                                         )
-                                        : <Badge value='expired'>{tr('لا يوجد اشتراك سارٍ')}</Badge>;
+                                        : subscriptions.data?.some(s => refId(s.enrollment) === e._id)
+                                        ? <Badge value='expired'>{tr('لا يوجد اشتراك سارٍ')}</Badge>
+                                        : <span className='muted'>{tr('جاهز لحجز أول حصة')}</span>;
                                 },
                             },
                             {

@@ -11,15 +11,17 @@ import { useLanguage } from '../hooks/useLanguage';
 import { t as tr } from '../i18n/translations';
 
 const tools = [
-    ['/sessions', 'الجدول السابق'],
     ['/notebooks', 'سجل الحصص'],
     ['/collection', 'الإيرادات'],
+    ['/reports', 'التقارير والإحصائيات'],
+    ['/settings', 'الإعدادات'],
+];
+const detailedTools = [
+    ['/sessions', 'الجدول السابق'],
     ['/payments', 'المدفوعات والفواتير'],
     ['/subscriptions', 'الاشتراكات'],
     ['/makeup-lessons', 'الحصص التعويضية'],
     ['/credit-transactions', 'سجل أرصدة الحصص'],
-    ['/reports', 'التقارير والإحصائيات'],
-    ['/settings', 'الإعدادات'],
 ];
 export function AppLayout()
 {
@@ -99,6 +101,12 @@ export function AppLayout()
                             <div id='teacher-tools' className='teacher-tools'>
                                 <p>{tr('أدوات إضافية')}</p>
                                 {tools.map(([to, label]) => <Link to={to} key={to}>{tr(label)}</Link>)}
+                                <details className='teacher-more-tools'>
+                                    <summary>{tr('المزيد من الأدوات')}</summary>
+                                    {detailedTools.map(([to, label]) => (
+                                        <Link to={to} key={to}>{tr(label)}</Link>
+                                    ))}
+                                </details>
                                 <button
                                     onClick={async () =>
                                     {

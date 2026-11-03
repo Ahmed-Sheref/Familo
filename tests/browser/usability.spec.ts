@@ -35,7 +35,7 @@ test('teacher self-registration, bilingual screens and draft recovery survive ta
     );
     await page.getByRole('button', { name: 'Create account', exact: true }).click();
     expect((await registered).status()).toBe(201);
-    await expect(page.getByRole('heading', { name: 'Where would you like to start?', exact: true }))
+    await expect(page.locator('.home-next'))
         .toBeVisible();
     await expect(page.locator('.notebook-navigation a')).toHaveCount(4);
     await expect(page.locator('#teacher-tools')).toBeHidden();

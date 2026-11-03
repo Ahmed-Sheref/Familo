@@ -10,6 +10,8 @@
 
 FAMILO brings a tutor's daily work into one place: plan individual and group lessons, record each student's progress, track what is due, and prepare parent follow-ups. Each teacher has an independent workspace backed by MongoDB.
 
+The home page suggests one next step based on the teacher's records: add students, book a lesson, confirm today's attendance, or collect a due payment. Detailed tools are available from the account menu when needed.
+
 ![FAMILO teacher home in Arabic](docs/images/teacher-home.png)
 
 [Getting started](#getting-started) · [Demo](#try-a-demo-workspace) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md)

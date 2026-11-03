@@ -12,7 +12,7 @@ test('login also works from the numeric loopback URL shown by Vite', async ({ pa
     );
     await page.getByRole('button', { name: 'الدخول إلى مساحتي' }).click();
     expect((await responsePromise).status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'تحب تبدأ بإيه؟', exact: true })).toBeVisible();
+    await expect(page.locator('.home-next')).toBeVisible();
     expect((await page.request.get('http://127.0.0.1:5187/api/auth/me')).status()).toBe(200);
     expect(errors).toEqual([]);
 });
@@ -26,13 +26,14 @@ test('teacher workflow persists students, enrollment, credits, attendance and pa
     await page.getByLabel('البريد الإلكتروني').fill('browser@example.test');
     await page.getByLabel('كلمة المرور', { exact: true }).fill('browser-tests-only-password');
     await page.getByRole('button', { name: 'الدخول إلى مساحتي' }).click();
-    await expect(page.getByRole('heading', { name: 'تحب تبدأ بإيه؟', exact: true })).toBeVisible();
+    await expect(page.locator('.home-next')).toBeVisible();
     await page.screenshot({ path: 'test-results/dashboard-empty-desktop.png', fullPage: true });
     await page.getByRole('link', { name: 'الطلاب', exact: true }).click();
     await page.getByRole('button', { name: 'إضافة طالب', exact: true }).click();
     let dialog = page.getByRole('dialog');
     await dialog.getByLabel('اسم الطالب').fill('مريم أحمد');
     await dialog.getByLabel('رقم الهاتف (اختياري)', { exact: true }).fill('01012345678');
+    await dialog.getByRole('button', { name: 'بيانات إضافية', exact: true }).click();
     await dialog.getByLabel('اسم ولي الأمر').fill('أحمد محمود');
     await dialog.getByRole('button', { name: 'حفظ البيانات' }).click();
     await expect(dialog).toBeHidden();
@@ -56,6 +57,7 @@ test('teacher workflow persists students, enrollment, credits, attendance and pa
     await expect(dialog).toBeHidden();
     await expect(page.getByText('٨ حصة')).toBeVisible();
     await page.locator('.account-toggle').click();
+    await page.locator('.teacher-more-tools summary').click();
     await page.getByRole('link', { name: 'الجدول السابق', exact: true }).click();
     await page.getByRole('button', { name: 'إضافة حصة', exact: true }).click();
     dialog = page.getByRole('dialog');
@@ -78,6 +80,7 @@ test('teacher workflow persists students, enrollment, credits, attendance and pa
     await page.getByRole('button', { name: 'حفظ', exact: true }).click();
     await expect(page.getByText(/الرصيد: ٧/)).toBeVisible();
     await page.locator('.account-toggle').click();
+    await page.locator('.teacher-more-tools summary').click();
     await page.getByRole('link', { name: 'المدفوعات والفواتير', exact: true }).click();
     await page.getByRole('button', { name: 'تسجيل دفعة', exact: true }).click();
     dialog = page.getByRole('dialog');
@@ -127,7 +130,7 @@ test('teacher workflow persists students, enrollment, credits, attendance and pa
     expect(download.suggestedFilename()).toContain('payments');
     await download.saveAs('test-results/payments-export.csv');
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'تحب تبدأ بإيه؟', exact: true })).toBeVisible();
+    await expect(page.locator('.home-next')).toBeVisible();
     await page.screenshot({ path: 'test-results/dashboard-desktop.png', fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: 'test-results/dashboard-mobile.png', fullPage: true });

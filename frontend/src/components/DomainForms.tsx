@@ -16,8 +16,8 @@ export const studentFields: Field[] = [
         hint: 'يكفي الاسم الذي تعرف به الطالب، مثل عمر.',
     },
     { name: 'phone', label: 'رقم الهاتف (اختياري)', type: 'tel' },
-    { name: 'guardianName', label: 'اسم ولي الأمر' },
-    { name: 'guardianPhone', label: 'هاتف ولي الأمر', type: 'tel' },
+    { name: 'guardianName', label: 'اسم ولي الأمر', advanced: true },
+    { name: 'guardianPhone', label: 'هاتف ولي الأمر', type: 'tel', advanced: true },
     { name: 'email', label: 'البريد الإلكتروني', type: 'email', advanced: true },
     { name: 'address', label: 'العنوان', advanced: true },
     {

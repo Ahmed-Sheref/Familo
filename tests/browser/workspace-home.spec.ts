@@ -26,11 +26,11 @@ test('teacher home, optional student contacts and future attendance show copyabl
     await expect(page.locator('.notebook-app > .today-date')).toHaveCount(0);
     const dates = await page.locator('.today-date').boundingBox();
     expect(dates).not.toBeNull();
-    await expect(page.getByRole('heading', { name: 'تحب تبدأ بإيه؟', exact: true })).toBeVisible();
-    await expect(page.locator('.home-destinations > a')).toHaveCount(6);
+    await expect(page.locator('.home-next')).toBeVisible();
+    await expect(page.locator('.home-start-choices > button')).toHaveCount(2);
     await expect(page.locator('.notebook-navigation a')).toHaveCount(4);
     await page.screenshot({ path: 'test-results/familo-home-desktop.png', fullPage: true });
-    await page.getByRole('link', { name: 'شوف طلابك', exact: true }).click();
+    await page.locator('.notebook-navigation').getByRole('link', { name: 'الطلاب', exact: true }).click();
     await page.getByRole('button', { name: 'إضافة طالب', exact: true }).click();
     let dialog = page.getByRole('dialog');
     await dialog.getByLabel('اسم الطالب', { exact: true }).fill('عمر');
@@ -95,7 +95,7 @@ test('teacher home, optional student contacts and future attendance show copyabl
         })).status(),
     ).toBe(201);
     await page.getByRole('link', { name: 'الرئيسية', exact: true }).click();
-    await page.getByRole('link', { name: 'افتح جدولك', exact: true }).click();
+    await page.locator('.notebook-navigation').getByRole('link', { name: 'جدول الحصص', exact: true }).click();
     await page.getByLabel('اختار يوم', { exact: true }).fill(scheduledAt.toISODate()!);
     await expect(page.getByRole('button', { name: 'تسجيل الحضور', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'تسجيل الحضور', exact: true }).click();
@@ -167,10 +167,12 @@ test('teacher home, optional student contacts and future attendance show copyabl
     await page.screenshot({ path: 'test-results/familo-individual-progress-mobile-en.png', fullPage: true });
     await page.getByRole('link', { name: 'Home', exact: true }).click();
     await expect(page.locator('.attendance-feedback')).toHaveCount(0);
-    await expect(page.locator('.home-destinations > a')).toHaveCount(6);
+    await expect(page.locator('.home-core-links > a')).toHaveCount(3);
     await page.screenshot({ path: 'test-results/familo-home-mobile-en.png', fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole('link', { name: 'Review subscriptions', exact: true }).click();
+    await page.locator('.account-toggle').click();
+    await page.locator('.teacher-more-tools summary').click();
+    await page.getByRole('link', { name: 'Subscriptions', exact: true }).click();
     await expect(page.locator('main')).not.toContainText('2099');
     await expect(page.getByRole('button', { name: 'Renew', exact: true })).toHaveCount(0);
     await expect(page.locator('main')).toContainText('Collection after lesson completion');

@@ -34,8 +34,8 @@ test('home opens the schedule and weekly slots book multiple weekdays with corre
     });
     const bookId = (await result.json()).data._id;
     await page.goto('/');
-    await expect(page.locator('.home-destinations > a')).toHaveCount(6);
-    await page.getByRole('link', { name: 'افتح جدولك', exact: true }).click();
+    await expect(page.locator('.home-core-links > a')).toHaveCount(3);
+    await page.locator('.notebook-navigation').getByRole('link', { name: 'جدول الحصص', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'جدول الحصص', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'تعديل الجدول الأسبوعي', exact: true })).toBeVisible();

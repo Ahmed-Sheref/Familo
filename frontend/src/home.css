@@ -348,3 +348,241 @@
         height: 19px;
     }
 }
+.home-focused {
+    max-width: 1080px;
+}
+.home-next {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 30px;
+    border: 1px solid #d4e2d1;
+    border-radius: 18px;
+    background: #f0f5eb;
+    color: #264b38;
+}
+.home-next-copy {
+    flex: 1;
+    min-width: 0;
+}
+.home-next-label {
+    display: inline-block;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4d6b4c;
+}
+.home-next h2 {
+    font-size: 27px;
+    line-height: 1.6;
+}
+.home-next p {
+    margin-top: 8px;
+    color: #58705b;
+    font-size: 15px;
+    line-height: 1.85;
+}
+.home-next-action {
+    margin-top: 22px;
+    width: fit-content;
+    gap: 20px;
+}
+.home-start-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+.home-start-choices .btn {
+    flex: 1;
+    max-width: 230px;
+}
+.home-first-steps {
+    display: grid;
+    gap: 18px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    min-width: 180px;
+    font-size: 14px;
+}
+.home-first-steps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.home-first-steps li > span {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid #b9cbb0;
+    border-radius: 50%;
+    color: #3f603e;
+}
+.home-today {
+    margin-top: 32px;
+}
+.home-today-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.home-today-title h2 {
+    font-size: 21px;
+}
+.home-today-title a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 14px;
+    color: #28624e;
+}
+.home-lesson-list {
+    display: grid;
+    gap: 10px;
+}
+.home-lesson {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px;
+    background: #fffefa;
+    border: 1px solid #e1e7dc;
+    border-radius: 12px;
+}
+.home-lesson time {
+    font-size: 14px;
+    font-weight: 600;
+    color: #436545;
+    white-space: nowrap;
+}
+.home-lesson > div {
+    flex: 1;
+    min-width: 0;
+}
+.home-lesson h3 {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+.home-lesson p {
+    color: #71836b;
+    font-size: 13px;
+    margin-top: 3px;
+}
+.home-lesson .btn {
+    flex-shrink: 0;
+}
+.home-no-lessons {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    line-height: 1.8;
+    padding: 22px;
+    border: 1px solid #e1e7dc;
+    border-radius: 12px;
+    background: #fffefa;
+    color: #60715b;
+}
+.home-no-lessons svg {
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+.home-core-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 30px;
+}
+.home-core-links a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid #e1e7dc;
+    border-radius: 12px;
+    background: #fffefa;
+    min-height: 64px;
+    font-size: 14px;
+    color: #41654d;
+}
+.home-core-links span {
+    flex: 1;
+}
+.home-core-links svg {
+    flex-shrink: 0;
+}
+.teacher-more-tools summary {
+    cursor: pointer;
+    padding: 12px;
+    min-height: 44px;
+    color: #526e54;
+    border-top: 1px solid #e5eadf;
+    margin-top: 8px;
+}
+.teacher-more-tools a {
+    padding-inline-start: 24px;
+    font-size: 13px;
+}
+@media (max-width: 700px) {
+    .home-next {
+        padding: 22px 18px;
+        gap: 24px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .home-next h2 {
+        font-size: 24px;
+    }
+    .home-next p {
+        font-size: 14px;
+    }
+    .home-next-action {
+        width: 100%;
+    }
+    .home-start-choices {
+        flex-direction: column;
+    }
+    .home-start-choices .btn {
+        max-width: none;
+    }
+    .home-first-steps {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        border-top: 1px solid #d5e0d0;
+        padding-top: 20px;
+    }
+    .home-first-steps li {
+        flex-direction: column;
+        text-align: center;
+        font-size: 12px;
+        gap: 8px;
+    }
+    .home-lesson {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 16px;
+    }
+    .home-lesson .btn {
+        width: 100%;
+    }
+    .home-lesson time {
+        min-width: 65px;
+    }
+    .home-core-links {
+        grid-template-columns: 1fr;
+        margin-top: 24px;
+        gap: 8px;
+    }
+    .home-core-links a {
+        padding: 14px 16px;
+        min-height: 54px;
+    }
+    .home-today {
+        margin-top: 24px;
+    }
+}

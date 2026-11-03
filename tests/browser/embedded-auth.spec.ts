@@ -37,9 +37,9 @@ test('embedded preview keeps login, reload and logout working with isolated HTTP
         await frame.getByLabel('البريد الإلكتروني', { exact: true }).fill('browser@example.test');
         await frame.getByLabel('كلمة المرور', { exact: true }).fill('browser-tests-only-password');
         await frame.getByRole('button', { name: 'الدخول إلى مساحتي', exact: true }).click();
-        await expect(frame.getByRole('heading', { name: 'تحب تبدأ بإيه؟', exact: true })).toBeVisible();
+        await expect(frame.locator('.home-next')).toBeVisible();
         await page.reload();
-        await expect(frame.getByRole('heading', { name: 'تحب تبدأ بإيه؟', exact: true })).toBeVisible();
+        await expect(frame.locator('.home-next')).toBeVisible();
         const cookies = await context.cookies();
         expect(cookies.some(c => c.httpOnly && c.sameSite === 'None' && c.secure && c.partitionKey)).toBe(
             true,

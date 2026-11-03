@@ -7,7 +7,7 @@ export function CycleProgress({ member }: { member: RecordData; })
     const cycle = member.cycle;
     if (!cycle)
     {
-        return <span className='book-waiting'>{tr('لسه ما بدأش')}</span>;
+        return <span className='book-waiting'>{tr('في انتظار أول حضور')}</span>;
     }
     if (cycle.quota === null)
     {
