@@ -109,7 +109,7 @@ export function Students()
                                 </Link>
                             ),
                         },
-                        { label: tr('رقم الهاتف'), render: (s) => <span dir='ltr'>{s.phone}</span> },
+                        { label: tr('رقم الهاتف'), render: (s) => <span dir='ltr'>{s.phone || '—'}</span> },
                         {
                             label: tr('ولي الأمر'),
                             render: (s) => (

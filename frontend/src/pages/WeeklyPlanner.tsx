@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
@@ -6,12 +6,16 @@ import { DatePicker } from '../components/DatePicker';
 import { SubjectFields, subjectValues } from '../components/SubjectFields';
 import { TimePicker } from '../components/TimePicker';
 import { ErrorState, Modal, Spinner } from '../components/UI';
+import { DEFAULT_BILLING_RULES } from '../features/lesson-register/RecordFields';
 import { MobileWeekPlanner } from '../features/schedule/MobileWeekPlanner';
 import type { PlannerSlot } from '../features/schedule/planner-types';
+import { prepareScheduleTarget } from '../features/schedule/prepare-schedule-target';
+import { ScheduleTargetSetup } from '../features/schedule/ScheduleTargetSetup';
+import { useScheduleTargets } from '../features/schedule/useScheduleTargets';
 import { useAction } from '../hooks/useData';
 import { useLanguage } from '../hooks/useLanguage';
 import { getLocale, t as tr } from '../i18n/translations';
-import { allRecords, api, send } from '../services/api';
+import { allRecords, send } from '../services/api';
 import type { RecordData } from '../types/app-types';
 import { number, time } from '../utils/format';
 
@@ -32,9 +36,7 @@ export function WeeklyPlanner(
     const [showAllHours, setShowAllHours] = useState(false);
     const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
     const action = useAction();
-    const books = useQuery(
-        { queryKey: ['notebooks', ''], queryFn: async () => (await api<RecordData>('/notebooks')).data },
-    );
+    const books = useScheduleTargets();
     const first = DateTime.fromISO(start, { zone });
     const lessons = useQuery(
         {
@@ -47,8 +49,7 @@ export function WeeklyPlanner(
                 }),
         },
     );
-    const available: RecordData[] =
-        books.data?.books.filter((b: RecordData) => b.notebook && b.members.length) ?? [];
+    const available = books.targets;
     const fromHour = showAllHours ? 0 : 8;
     const toHour = showAllHours ? 24 : 23;
     const rows = Array.from({ length: (toHour - fromHour) * 2 }, (_, i) => fromHour * 60 + i * 30);
@@ -440,25 +441,39 @@ function SlotPicker(
     const [duration, setDuration] = useState(60);
     const [days, setDays] = useState([initial.weekday]);
     const [error, setError] = useState('');
+    const [rules, setRules] = useState<RecordData>(DEFAULT_BILLING_RULES);
+    const [students, setStudents] = useState<string[]>([]);
+    const [requestKey] = useState(() => crypto.randomUUID());
+    const [busy, setBusy] = useState(false);
+    const client = useQueryClient();
+    const selected = books.find(item => item._id === book);
     return (
         <Modal title={tr('مواعيد المجموعة أو الطالب')} onClose={onClose} fullScreenOnMobile>
             <form
                 className='book-form'
-                onSubmit={e =>
+                onSubmit={async e =>
                 {
                     e.preventDefault();
-                    const selected = books.find(b => b._id === book);
                     if (!selected)
                     {
                         return;
                     }
                     try
                     {
+                        setBusy(true);
+                        const prepared = await prepareScheduleTarget(
+                            selected,
+                            subjectValues(subjects),
+                            rules,
+                            students,
+                            requestKey,
+                        );
+                        void client.invalidateQueries({ predicate: query => query.queryKey[0] !== 'auth' });
                         onAdd(
                             [...days].sort((a, b) => a - b).map(weekday => (
                                 {
-                                    kind: selected.kind,
-                                    book,
+                                    kind: prepared.kind,
+                                    book: prepared._id,
                                     weekday,
                                     time: at,
                                     duration,
@@ -471,6 +486,10 @@ function SlotPicker(
                     {
                         setError((reason as Error).message);
                     }
+                    finally
+                    {
+                        setBusy(false);
+                    }
                 }}
             >
                 <label className='book-field'>
@@ -482,6 +501,7 @@ function SlotPicker(
                         onChange={e =>
                         {
                             setBook(e.target.value);
+                            setStudents([]);
                             const selected = books.find(item => item._id === e.target.value);
                             setSubjects(
                                 selected?.subjects?.length ? selected.subjects : [selected?.subject ?? ''],
@@ -490,7 +510,11 @@ function SlotPicker(
                         }}
                     >
                         <option value=''>{tr('اختار طالب أو مجموعة')}</option>
-                        {books.map(b => <option key={b._id} value={b._id}>{b.name} · {b.subject}</option>)}
+                        {books.map(b => (
+                            <option key={b._id} value={b._id}>
+                                {[b.name, b.subject].filter(Boolean).join(' · ')}
+                            </option>
+                        ))}
                     </select>
                 </label>
                 {!books.length && (
@@ -499,6 +523,13 @@ function SlotPicker(
                     </p>
                 )}
                 <SubjectFields value={subjects} onChange={setSubjects} />
+                <ScheduleTargetSetup
+                    target={selected}
+                    rules={rules}
+                    onRules={setRules}
+                    students={students}
+                    onStudents={setStudents}
+                />
                 <fieldset className='planner-day-picker'>
                     <legend>{tr('أيام الحصص في الأسبوع')}</legend>
                     <p>{tr('اختار كل الأيام المطلوبة لنفس المجموعة، مثل السبت والاثنين والأربعاء.')}</p>
@@ -556,7 +587,7 @@ function SlotPicker(
                     {tr('لو المواعيد مختلفة في بعض الأيام، ضيفها من خاناتها بعد كده.')}
                 </p>
                 <div className='book-form-actions'>
-                    <button className='btn primary' disabled={!book || !days.length}>
+                    <button className='btn primary' disabled={!book || !days.length || busy}>
                         {tr('إضافة المواعيد للمخطط')}
                     </button>
                     <button type='button' className='btn secondary' onClick={onClose}>{tr('إلغاء')}</button>

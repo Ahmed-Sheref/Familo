@@ -19,6 +19,10 @@ import { ScheduleActions } from '../components/ScheduleActions';
 import { SubjectFields, subjectValues } from '../components/SubjectFields';
 import { Empty, ErrorState, Modal, Spinner } from '../components/UI';
 import { useAttendanceFeedback } from '../context/AttendanceFeedbackContext';
+import { DEFAULT_BILLING_RULES } from '../features/lesson-register/RecordFields';
+import { prepareScheduleTarget } from '../features/schedule/prepare-schedule-target';
+import { ScheduleTargetSetup } from '../features/schedule/ScheduleTargetSetup';
+import { useScheduleTargets } from '../features/schedule/useScheduleTargets';
 import { useAction, useSettings } from '../hooks/useData';
 import { useLanguage } from '../hooks/useLanguage';
 import { getLocale, t as tr } from '../i18n/translations';
@@ -486,9 +490,7 @@ function ScheduleForm(
 )
 {
     const action = useAction();
-    const books = useQuery(
-        { queryKey: ['notebooks', ''], queryFn: async () => (await api<RecordData>('/notebooks')).data },
-    );
+    const books = useScheduleTargets();
     const [book, setBook] = useState(
         lesson ? `${lesson.type}:${refId(lesson.type === 'group' ? lesson.group : lesson.enrollment)}` : '',
     );
@@ -506,7 +508,10 @@ function ScheduleForm(
     const [repeat, setRepeat] = useState(false);
     const [weeks, setWeeks] = useState('4');
     const [requestKey] = useState(() => crypto.randomUUID());
-    const available = books.data?.books.filter((b: RecordData) => b.notebook && b.members.length) ?? [];
+    const available = books.targets;
+    const [rules, setRules] = useState<RecordData>(DEFAULT_BILLING_RULES);
+    const [setupStudents, setSetupStudents] = useState<string[]>([]);
+    const selectedTarget = available.find(item => `${item.kind}:${item._id}` === book);
     return (
         <Modal title={tr(lesson ? 'تعديل الموعد' : 'إضافة موعد')} onClose={onClose}>
             <form
@@ -520,13 +525,21 @@ function ScheduleForm(
                         return;
                     }
                     if (
-                        await action.run(() =>
-                            send(
+                        await action.run(async () =>
+                        {
+                            const prepared = await prepareScheduleTarget(
+                                selected,
+                                subjectValues(subjects),
+                                rules,
+                                setupStudents,
+                                requestKey,
+                            );
+                            return send(
                                 lesson ? `/notebook-schedule/${lesson._id}` : '/notebook-schedule',
                                 lesson ? 'PATCH' : 'POST',
                                 {
-                                    kind: selected.kind,
-                                    book: selected._id,
+                                    kind: prepared.kind,
+                                    book: prepared._id,
                                     startsAt: toISO(at, zone),
                                     duration: Number(duration),
                                     subjects: subjectValues(subjects),
@@ -534,8 +547,8 @@ function ScheduleForm(
                                         ? { expectedRevision: lesson.revision ?? 0, scope, notes }
                                         : { repeatWeeks: repeat ? Number(weeks) : 1, requestKey }),
                                 },
-                            )
-                        )
+                            );
+                        })
                     )
                     {
                         onSaved(at.slice(0, 10));
@@ -558,6 +571,7 @@ function ScheduleForm(
                                     onChange={e =>
                                     {
                                         setBook(e.target.value);
+                                        setSetupStudents([]);
                                         const selected = available.find((item: RecordData) =>
                                             `${item.kind}:${item._id}` === e.target.value
                                         );
@@ -571,7 +585,7 @@ function ScheduleForm(
                                     <option value=''>{tr('اختار طالب أو مجموعة')}</option>
                                     {available.map((b: RecordData) => (
                                         <option value={`${b.kind}:${b._id}`} key={b._id}>
-                                            {b.name} · {b.subject}
+                                            {[b.name, b.subject].filter(Boolean).join(' · ')}
                                         </option>
                                     ))}
                                 </select>
@@ -583,6 +597,13 @@ function ScheduleForm(
                                 </p>
                             )}
                             <SubjectFields value={subjects} onChange={setSubjects} />
+                            <ScheduleTargetSetup
+                                target={selectedTarget}
+                                rules={rules}
+                                onRules={setRules}
+                                students={setupStudents}
+                                onStudents={setSetupStudents}
+                            />
                             <label className='book-field'>
                                 <span>{tr('موعد الحصة')}</span>
                                 <DatePicker

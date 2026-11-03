@@ -1,5 +1,15 @@
 export const clarityEnglish: Record<string, string> =
 {
+    'المواد (اختياري)': 'Subjects (optional)',
+    'الحد الأقصى للطلاب (اختياري)': 'Maximum students (optional)',
+    'بدون حد أقصى': 'No limit',
+    'تفاصيل إضافية (اختياري)': 'More details (optional)',
+    'الحد الأقصى {0} طالب': 'Maximum {0} students',
+    'تجهيز سجل الحصص': 'Set up lesson tracking',
+    'حدد النظام مرة واحدة، وبعدها اختار المواعيد مباشرة.':
+        'Set the billing arrangement once, then book lessons directly.',
+    'حدد مبلغ الدورة بالريال لتجهيز سجل الحصص': 'Enter the cycle price in SAR to set up lesson tracking',
+    'اختر طالبًا واحدًا على الأقل للمجموعة': 'Choose at least one student for this group',
     'مخطط الأسبوع للموبايل': 'Mobile weekly planner',
     'اختار يومًا، وأضف موعد المجموعة أو الطالب.': 'Choose a day, then add a group or student lesson.',
     'اختار يومًا للتعديل': 'Choose a day to edit',

@@ -107,7 +107,7 @@ export async function editScheduledLesson(
                 group: input.kind === 'group' ? book._id : undefined,
                 enrollment: input.kind === 'individual' ? book._id : undefined,
                 student: input.kind === 'individual' ? book.student : undefined,
-                title: input.kind === 'group' ? book.name : book.subject,
+                title: input.kind === 'group' ? book.name : book.subject || 'حصة فردية',
                 subject: updatedSubjects.join('، '),
                 subjects: updatedSubjects,
                 startsAt: start.toJSDate(),
@@ -192,7 +192,7 @@ export async function scheduleNotebook(owner: string, input: z.infer<typeof sche
             const [lesson] = await Session.create([
                 {
                     owner,
-                    title: input.kind === 'group' ? book.name : book.subject,
+                    title: input.kind === 'group' ? book.name : book.subject || 'حصة فردية',
                     type: input.kind,
                     group: input.kind === 'group' ? book._id : undefined,
                     enrollment: input.kind === 'individual' ? book._id : undefined,

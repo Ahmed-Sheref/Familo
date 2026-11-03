@@ -25,6 +25,7 @@ export async function saveEnrollment(
         const student = await owned(Student, owner, input.student, session);
         assert(input.status !== 'active' || student.status === 'active', 'لا يمكن تسجيل طالب غير نشط');
         let notebook: unknown;
+        let subjects: string[] | undefined;
         if (input.group)
         {
             const group = await Group.findOneAndUpdate(
@@ -34,19 +35,28 @@ export async function saveEnrollment(
             );
             assert(group, 'المجموعة غير موجودة', 404);
             notebook = group.notebook;
+            if (!input.subject)
+            {
+                input.subject = group.subject ?? '';
+            }
+            subjects = group.subjects?.length ? group.subjects : input.subject ? [input.subject] : [];
             if (input.status === 'active')
             {
                 assert(group.status === 'active', 'المجموعة غير نشطة');
-                assert(group.subject === input.subject, 'مادة التسجيل يجب أن تطابق مادة المجموعة');
+                assert(
+                    !group.subject || group.subject === input.subject
+                        || group.subjects?.includes(input.subject),
+                    'مادة التسجيل يجب أن تطابق مادة المجموعة',
+                );
                 const count = await Enrollment.countDocuments(
                     { owner, group: input.group, status: 'active', ...(id ? { _id: { $ne: id } } : {}) },
                 ).session(session);
-                assert(count < group.capacity, 'المجموعة وصلت إلى الحد الأقصى', 409);
+                assert(group.capacity == null || count < group.capacity, 'المجموعة وصلت إلى الحد الأقصى', 409);
             }
         }
         const result = previous
             ? (Object.assign(previous, input), await previous.save({ session }))
-            : (await Enrollment.create([{ owner, ...input, ...(notebook ? { notebook } : {}) }],
+            : (await Enrollment.create([{ owner, ...input, subjects, ...(notebook ? { notebook } : {}) }],
             {
                 session,
             }))[0];

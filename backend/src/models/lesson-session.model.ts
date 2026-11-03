@@ -11,7 +11,7 @@ export const Session = createModel(
         student: reference('Student', false),
         group: reference('Group', false),
         enrollment: reference('Enrollment', false),
-        subject: { type: String, required: true },
+        subject: { type: String, default: '' },
         subjects: { type: [String], default: undefined },
         startsAt: { type: Date, required: true },
         endsAt: { type: Date, required: true },

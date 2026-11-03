@@ -52,6 +52,10 @@ function fieldSchema(field: Field): z.ZodTypeAny
         {
             numeric = numeric.nullable();
         }
+        else if (!field.required)
+        {
+            numeric = numeric.optional();
+        }
         return z.preprocess(value =>
         {
             if (value === '' || value === null || value === undefined)

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { lessonSubjects } from './lesson-content.js';
 export const id = z.string().regex(/^[a-f\d]{24}$/i, 'معرّف غير صالح');
 const text = z.string().trim().min(1).max(200);
 const note = z.string().trim().max(5000).default('');
@@ -24,20 +25,25 @@ export const groupSchema = z
     .object(
         {
             name: text,
-            subject: text,
+            subject: z.string().trim().max(200).default(''),
+            subjects: lessonSubjects.optional(),
             description: note,
-            capacity: z.number().int().min(1).max(1000),
+            capacity: z.number().int().min(1).max(1000).nullable().default(null),
             schedule: z.string().max(500).default(''),
             status: z.enum(['active', 'inactive']).default('active'),
         },
     )
-    .strict();
+    .strict().transform(input =>
+    {
+        const subjects = input.subjects ?? (input.subject ? [input.subject] : []);
+        return { ...input, subjects, subject: subjects.join('، ') };
+    });
 export const enrollmentSchema = z
     .object(
         {
             student: id,
             group: id.optional(),
-            subject: text,
+            subject: z.string().trim().max(200).default(''),
             status: z.enum(['active', 'inactive']).default('active'),
         },
     )

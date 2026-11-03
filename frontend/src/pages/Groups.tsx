@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight, CalendarDays, Pencil, Plus, UsersRound } from 'l
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EnrollmentForm } from '../components/DomainForms';
-import { type Field, RecordForm } from '../components/RecordForm';
 import {
     Avatar,
     Badge,
@@ -16,29 +15,13 @@ import {
     Table,
     Tabs,
 } from '../components/UI';
+import { GroupForm } from '../features/groups/GroupForm';
 import { useAction, useAll, useList, useSettings } from '../hooks/useData';
 import { useLanguage } from '../hooks/useLanguage';
 import { t as tr } from '../i18n/translations';
 import { api, send } from '../services/api';
 import type { RecordData } from '../types/app-types';
 import { date, number, refId } from '../utils/format';
-const fields: Field[] = [
-    { name: 'name', label: 'اسم المجموعة', required: true },
-    { name: 'subject', label: 'المادة', required: true },
-    { name: 'capacity', label: 'الحد الأقصى للطلاب', type: 'number', min: 1, required: true },
-    { name: 'schedule', label: 'الجدول المعتاد', hint: 'مثال: السبت والثلاثاء، الساعة ٥ مساءً' },
-    {
-        name: 'status',
-        label: 'الحالة',
-        type: 'select',
-        required: true,
-        options: [
-            { value: 'active', label: 'نشطة' },
-            { value: 'inactive', label: 'غير نشطة' },
-        ],
-    },
-    { name: 'description', label: 'وصف المجموعة', type: 'textarea' },
-];
 export function Groups()
 {
     useLanguage();
@@ -46,7 +29,6 @@ export function Groups()
     const [edit, setEdit] = useState<RecordData | null | undefined>();
     const list = useList('groups', { search });
     const memberships = useAll('enrollments', { status: 'active' });
-    const { run } = useAction();
     return (
         <>
             <PageHeader
@@ -101,7 +83,7 @@ export function Groups()
                                     <Link to={`/groups/${g._id}`}>
                                         <h2>{g.name}</h2>
                                     </Link>
-                                    <p>{g.subject}</p>
+                                    {g.subject && <p>{g.subject}</p>}
                                     <div className='group-schedule'>
                                         <CalendarDays size={16} />
                                         {g.schedule || tr('لم يُحدد جدول معتاد')}
@@ -109,14 +91,20 @@ export function Groups()
                                     <div className='capacity-label'>
                                         <span>{tr('الطلاب المسجلون')}</span>
                                         <strong>
-                                            {number(count)} / {number(g.capacity)}
+                                            {number(count)}
+                                            {g.capacity != null && ` / ${number(g.capacity)}`}
                                         </strong>
                                     </div>
-                                    <div className='capacity-track'>
-                                        <span
-                                            style={{ width: `${Math.min((count / g.capacity) * 100, 100)}%` }}
-                                        />
-                                    </div>
+                                    {g.capacity != null && (
+                                        <div className='capacity-track'>
+                                            <span
+                                                style={
+                                                {
+                                                    width: `${Math.min((count / g.capacity) * 100, 100)}%`,
+                                                }}
+                                            />
+                                        </div>
+                                    )}
                                     <Link className='group-footer' to={`/groups/${g._id}`}>
                                         {tr('عرض المجموعة')}
                                         <ArrowLeft size={17} />
@@ -135,16 +123,7 @@ export function Groups()
                     </div>
                 )}
             <Pagination page={list.page} meta={list.meta} onChange={list.setPage} />
-            {edit !== undefined && (
-                <RecordForm
-                    title={edit ? tr('تعديل المجموعة') : tr('إنشاء مجموعة جديدة')}
-                    fields={fields}
-                    defaults={{ ...edit, capacity: edit?.capacity ?? 10, status: edit?.status ?? 'active' }}
-                    onClose={() => setEdit(undefined)}
-                    onSave={(v) =>
-                        run(() => send(edit ? `/groups/${edit._id}` : '/groups', edit ? 'PUT' : 'POST', v))}
-                />
-            )}
+            {edit !== undefined && <GroupForm group={edit ?? undefined} onClose={() => setEdit(undefined)} />}
         </>
     );
 }
@@ -182,12 +161,11 @@ export function GroupDetails()
             </Link>
             <PageHeader
                 title={g.name}
-                subtitle={tr('{0} · {1} · سعة {2} طالب',
-                {
-                    '0': g.subject,
-                    '1': g.schedule || tr('بدون جدول معتاد'),
-                    '2': number(g.capacity),
-                })}
+                subtitle={[
+                    g.subject,
+                    g.schedule,
+                    g.capacity == null ? '' : tr('الحد الأقصى {0} طالب', { 0: number(g.capacity) }),
+                ].filter(Boolean).join(' · ')}
                 actions={
                     <button className='btn primary' onClick={() => setAdd(true)}>
                         <Plus size={18} />

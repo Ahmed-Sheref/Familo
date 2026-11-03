@@ -63,9 +63,9 @@ Lists accept `page` (1+), `limit` (1–100, default 20), `search`, `from`, `to`.
 
 - `POST /students`, `PUT /students/:id`: `{fullName,phone,guardianName?,guardianPhone?,email?,address?,notes?,registrationDate?,status?}`. Status `active|inactive|archived`. PUT uses the complete editable record (name/phone mandatory).
 - `POST /students/:id/archive`: archive without deleting history.
-- `POST /groups`, `PUT /groups/:id`: `{name,subject,capacity,description?,schedule?,status?}`. Capacity positive integer; status `active|inactive`. Schedule is a readable description; actual recurring lessons are created through `/sessions`.
+- `POST /groups`, `PUT /groups/:id`: `{name,subject?,subjects?,capacity?,description?,schedule?,status?}`. Capacity is optional (null or omitted means no limit), otherwise a positive integer; status `active|inactive`. Schedule is a readable description; actual recurring lessons are created through `/sessions`.
 - `POST /subscription-plans`, `PUT /subscription-plans/:id`: `{name,type,price,quota,durationDays,active?}`. Type `monthly|term`; quota positive integer or `null` for unlimited term only.
-- `POST /enrollments`, `PUT /enrollments/:id`: `{student,group?,subject,status?}`. Active group membership is capacity-checked transactionally. Identity fields cannot change on an existing enrollment; deactivate it and create a new enrollment. Membership removals preserve historical attendance. Sessions capture active memberships at creation time; later membership changes do not rewrite existing session rosters.
+- `POST /enrollments`, `PUT /enrollments/:id`: `{student,group?,subject?,status?}`. Active group membership is capacity-checked transactionally. Identity fields cannot change on an existing enrollment; deactivate it and create a new enrollment. Membership removals preserve historical attendance. Sessions capture active memberships at creation time; later membership changes do not rewrite existing session rosters.
 
 ## Subscriptions and invoices
 
@@ -239,9 +239,13 @@ Notebook lesson responses include `attendanceReceipt: {lesson, startsAt, subject
 ## Multiple subjects, postponement and scoped reports
 
 - New workspaces default to `Asia/Riyadh`; Settings displays its friendly Saudi Arabia label. The stored field remains a valid IANA timezone.
-- Notebook creation accepts optional `subjects: string[]`. Schedule creation/editing, weekly slots and manual notebook lessons also accept it (1–10 distinct nonempty subjects). The manual lesson endpoint additionally accepts `duration` in minutes. One multi-subject session always uses one attendance decision/credit per student.
+- Notebook creation accepts optional `subjects: string[]`. Schedule creation/editing, weekly slots and manual notebook lessons also accept it (0–10 distinct nonempty subjects; an empty array means no subject selected). The manual lesson endpoint additionally accepts `duration` in minutes. One multi-subject session always uses one attendance decision/credit per student.
 - `POST /api/notebook-schedule/:id/status` accepts optional `rescheduledAt`. With `status:"postponed"`, it marks the originals postponed and creates linked scheduled replacements in the same transaction, preserving subjects and duration. `scope:"following"` applies to remaining scheduled occurrences. Any conflict aborts every change. Without `rescheduledAt`, the original remains postponed until a makeup is booked later. Reason is optional. Cancellation cannot include a replacement date.
 - Report student/group filters apply to revenue, invoice balances, lessons and attendance. For group revenue, only allocations to that group's invoices are included. `previousRevenue` and `revenueChange` use the immediately preceding equal-duration period. `attendanceRate` uses present/late versus absent/excused decisions from completed lessons. `outstanding` is the current collectible balance, excluding void, paused and future-due invoices; `upcoming` is shown separately in the response.
 - Report CSV accepts `language=ar|en`, exports selected human-readable columns without database identifiers, and converts minor monetary units to normal currency amounts. The download uses the same cookie/preview headers as JSON requests.
 
 Source organization is documented in `docs/CODE-STRUCTURE.md`. Existing API paths and MongoDB collection names are unchanged by the file refactor.
+
+Group creation requires only a name. Subjects can be omitted, cleared, or supplied as an array; the scalar subject is retained for older clients. Enrollment without a subject inherits the group materials. A group capacity is enforced only when explicitly configured, including transactional checks when adding students or lowering capacity.
+
+The daily and weekly booking forms include existing students and unconfigured groups. On first use they configure a register in place, with an explicit lesson-cycle/term price and any missing group members. Booking never consumes credits or issues a lesson-cycle invoice; attendance remains the trigger.

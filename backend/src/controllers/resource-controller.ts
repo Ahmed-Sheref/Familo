@@ -267,7 +267,7 @@ export function saveResource(
                 const count = await Enrollment.countDocuments(
                     { owner: req.user.id, group: id.parse(req.params.id), status: 'active' },
                 ).session(session);
-                assert(input.capacity >= count, 'السعة أقل من عدد الطلاب المسجلين');
+                assert(input.capacity == null || input.capacity >= count, 'السعة أقل من عدد الطلاب المسجلين');
             }
             const doc = update
                 ? await owned(config.model, req.user.id, id.parse(req.params.id), session)

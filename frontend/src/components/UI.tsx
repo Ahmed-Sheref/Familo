@@ -231,7 +231,7 @@ export function Table<T extends { _id: string; }>({
     }
     return (
         <div className='table-scroll'>
-            <table>
+            <table className='data-table' role='table'>
                 <thead>
                     <tr>
                         {columns.map((c, i) => <th key={i}>{tr(c.label)}</th>)}
@@ -240,7 +240,11 @@ export function Table<T extends { _id: string; }>({
                 <tbody>
                     {rows.map((row) => (
                         <tr key={row._id}>
-                            {columns.map((c, i) => <td key={i}>{c.render(row)}</td>)}
+                            {columns.map((c, i) => (
+                                <td key={i} data-label={tr(c.label)}>
+                                    <div className='table-cell-value'>{c.render(row)}</div>
+                                </td>
+                            ))}
                         </tr>
                     ))}
                 </tbody>

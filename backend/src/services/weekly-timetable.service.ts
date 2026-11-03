@@ -85,7 +85,7 @@ export async function saveWeeklyPlan(owner: string, input: z.infer<typeof weekly
                 const [lesson] = await Session.create([
                     {
                         owner,
-                        title: slot.kind === 'group' ? book.name : book.subject,
+                        title: slot.kind === 'group' ? book.name : book.subject || 'حصة فردية',
                         type: slot.kind,
                         group: slot.kind === 'group' ? book._id : undefined,
                         enrollment: slot.kind === 'individual' ? book._id : undefined,

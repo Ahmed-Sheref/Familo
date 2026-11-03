@@ -1802,3 +1802,80 @@ describe('demo workspace provisioning', () =>
         expect((await agent.get('/api/settings').expect(200)).body.data.timezone).toBe('Asia/Riyadh');
     });
 });
+
+describe('optional group details and direct student scheduling', () =>
+{
+    it('allows a group name alone, inherits multiple subjects and enforces only an explicit capacity', async () =>
+    {
+        const group = (await post('/groups', { name: 'مجموعة مرنة' }).expect(201)).body.data;
+        expect(group).toMatchObject({ subject: '', subjects: [], capacity: null });
+        const students = [];
+        for (const fullName of ['عمر', 'ليلى'])
+        {
+            const student = (await post('/students', { fullName }).expect(201)).body.data;
+            students.push(student);
+            await post('/enrollments', { student: student._id, group: group._id }).expect(201);
+        }
+        await put('/groups/' + group._id, { name: group.name, subjects: ['رياضيات', 'علوم'], capacity: null })
+            .expect(200);
+        await put('/groups/' + group._id, { name: group.name, subjects: ['رياضيات', 'علوم'], capacity: 1 })
+            .expect(400);
+        await put('/groups/' + group._id, { name: group.name, subjects: ['رياضيات', 'علوم'], capacity: 2 })
+            .expect(200);
+        await post('/groups', { name: 'غير صالح', capacity: 0 }).expect(422);
+        await post('/groups', { name: 'مكرر', subjects: ['رياضيات', 'رياضيات'] }).expect(422);
+        await put('/groups/' + group._id, { name: group.name, subjects: ['رياضيات', 'علوم'] }).expect(200);
+        const third = (await post('/students', { fullName: 'آدم' }).expect(201)).body.data;
+        const enrollment =
+            (await post('/enrollments', { student: third._id, group: group._id }).expect(201)).body.data;
+        expect(enrollment.subjects).toEqual(['رياضيات', 'علوم']);
+        expect(enrollment.subject).toBe('رياضيات، علوم');
+    });
+    it('books an existing student without a subject, preserves identity, and counts attendance once', async () =>
+    {
+        const student = (await post('/students', { fullName: 'طالب جديد' }).expect(201)).body.data;
+        const created =
+            (await post('/notebooks',
+            {
+                kind: 'individual',
+                name: student.fullName,
+                students: [{ student: student._id }],
+                rules: { mode: 'lessons', quota: 3, price: 15000 },
+                requestKey: crypto.randomUUID(),
+            }).expect(201)).body.data;
+        const slots =
+            (await post('/weekly-planner',
+            {
+                startsOn: '2026-11-07',
+                weeks: 1,
+                requestKey: crypto.randomUUID(),
+                slots: [0, 2].map(weekday => (
+                    {
+                        kind: 'individual',
+                        book: created._id,
+                        weekday,
+                        time: '16:00',
+                        duration: 90,
+                        subjects: [],
+                    }
+                )),
+            }).expect(201)).body.data;
+        expect(slots).toHaveLength(2);
+        expect(slots[0].subject).toBe('');
+        expect(await Student.countDocuments({ owner })).toBe(1);
+        expect(await Enrollment.countDocuments({ owner, student: student._id })).toBe(1);
+        expect(await Subscription.countDocuments({ owner })).toBe(0);
+        const detail = (await agent.get('/api/notebooks/individual/' + created._id).expect(200)).body.data;
+        await post('/notebooks/individual/' + created._id + '/lessons',
+        {
+            startsAt: slots[0].startsAt,
+            status: 'completed',
+            scheduleId: slots[0]._id,
+            rows: [{ enrollment: detail.members[0]._id, status: 'present' }],
+            requestKey: crypto.randomUUID(),
+        }).expect(201);
+        const after = (await agent.get('/api/notebooks/individual/' + created._id).expect(200)).body.data;
+        expect(after.members[0].cycle.consumedCredits).toBe(1);
+        expect(await Invoice.countDocuments({ owner })).toBe(0);
+    });
+});

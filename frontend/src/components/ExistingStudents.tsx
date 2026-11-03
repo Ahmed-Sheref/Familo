@@ -4,17 +4,23 @@ import { t as tr } from '../i18n/translations';
 import { ErrorState, Spinner } from './UI';
 
 export function ExistingStudents(
-    { selected, onChange, single = false }: {
+    { selected, onChange, single = false, initiallyOpen = false }: {
         selected: string[];
         onChange: (ids: string[]) => void;
         single?: boolean;
+        initiallyOpen?: boolean;
     },
 )
 {
     const students = useAll('students', { status: 'active' });
     const [search, setSearch] = useState('');
+    const [open, setOpen] = useState(initiallyOpen);
     return (
-        <details className='existing-students'>
+        <details
+            className='existing-students'
+            open={open}
+            onToggle={event => setOpen(event.currentTarget.open)}
+        >
             <summary>{tr('اختيار طالب مسجل بالفعل')}{selected.length ? ` (${selected.length})` : ''}</summary>
             <input
                 aria-label={tr('ابحث في الطلاب المسجلين')}

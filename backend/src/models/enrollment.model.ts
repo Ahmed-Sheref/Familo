@@ -8,7 +8,7 @@ export const Enrollment = createModel(
         ...ownershipFields,
         student: reference('Student'),
         group: reference('Group', false),
-        subject: { type: String, required: true },
+        subject: { type: String, default: '' },
         subjects: { type: [String], default: undefined },
         status: { type: String, enum: ['active', 'inactive'], default: 'active' },
         revision: { type: Number, default: 0 },

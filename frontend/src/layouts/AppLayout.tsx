@@ -49,19 +49,19 @@ export function AppLayout()
                 <nav aria-label={tr('القائمة الرئيسية')} className='notebook-navigation'>
                     <NavLink to='/' end>
                         <House size={20} />
-                        {tr('الرئيسية')}
+                        <span className='nav-label'>{tr('الرئيسية')}</span>
                     </NavLink>
                     <NavLink to='/schedule'>
                         <CalendarDays size={20} />
-                        {tr('جدول الحصص')}
+                        <span className='nav-label'>{tr('جدول الحصص')}</span>
                     </NavLink>
                     <NavLink to='/notebooks'>
                         <BookOpen size={20} />
-                        {tr('سجل الحصص')}
+                        <span className='nav-label'>{tr('سجل الحصص')}</span>
                     </NavLink>
                     <NavLink to='/collection'>
                         <Wallet size={20} />
-                        {tr('الإيرادات')}
+                        <span className='nav-label'>{tr('الإيرادات')}</span>
                     </NavLink>
                 </nav>
                 <div className='notebook-account'>

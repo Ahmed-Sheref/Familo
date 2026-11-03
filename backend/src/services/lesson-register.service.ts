@@ -51,7 +51,7 @@ export const newNotebook = z.object(
     {
         kind: z.enum(['group', 'individual']),
         name: z.string().trim().min(1).max(200),
-        subject: z.string().trim().min(1).max(200),
+        subject: z.string().trim().max(200).default(''),
         subjects: lessonSubjects.optional(),
         rules: notebookRules,
         students: z.array(person).min(1).max(100),
@@ -109,7 +109,7 @@ export async function createNotebook(owner: string, input: z.infer<typeof newNot
                     name: input.name,
                     subject: input.subject,
                     subjects: input.subjects,
-                    capacity: 1000,
+                    capacity: null,
                     notebook: rules,
                 },
             ], { session }))[0]
@@ -186,8 +186,11 @@ export async function addNotebookStudent(
         assert(kind === 'group', 'يمكن إضافة طالب للمجموعة فقط');
         const group = await owned(Group, owner, bookId, session);
         assert(
-            await Enrollment.countDocuments({ owner, group: bookId, status: 'active' }).session(session)
-                < group.capacity,
+            group.capacity == null
+                || await Enrollment.countDocuments({ owner, group: bookId, status: 'active' }).session(
+                        session,
+                    )
+                    < group.capacity,
             'المجموعة مكتملة العدد',
             409,
         );

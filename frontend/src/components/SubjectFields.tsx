@@ -2,17 +2,23 @@ import { Plus, X } from 'lucide-react';
 import { useId } from 'react';
 import { t as tr } from '../i18n/translations';
 
-export function SubjectFields({ value, onChange }: { value: string[]; onChange: (value: string[]) => void; })
+export function SubjectFields(
+    { value, onChange, required = false }: {
+        value: string[];
+        onChange: (value: string[]) => void;
+        required?: boolean;
+    },
+)
 {
     const id = useId();
     return (
         <fieldset className='subject-fields'>
-            <legend>{tr('المواد')}</legend>
+            <legend>{tr(required ? 'المواد' : 'المواد (اختياري)')}</legend>
             {value.map((subject, index) => (
                 <div className='subject-field-row' key={`${id}-${index}`}>
                     <input
                         aria-label={index === 0 ? tr('المادة') : tr('المادة {0}', { 0: index + 1 })}
-                        required
+                        required={required}
                         maxLength={100}
                         placeholder={tr('اسم المادة')}
                         value={subject}

@@ -105,7 +105,7 @@ export function EnrollmentForm({
                     type: 'select',
                     options: groups.data?.map((g) => ({ value: g._id, label: g.name })),
                 },
-                { name: 'subject', label: tr('المادة'), required: true },
+                { name: 'subject', label: tr('المادة') },
             ]}
             onFieldChange={(name, value, set) =>
             {
