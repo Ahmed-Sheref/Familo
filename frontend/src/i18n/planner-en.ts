@@ -1,5 +1,17 @@
 export const plannerEnglish: Record<string, string> =
 {
+    'اختار اليوم، حدّد الموعد، واحجز مباشرة.': 'Choose a day, set the time and confirm your booking.',
+    'إضافة': 'Add',
+    'يوم الحصة': 'Lesson day',
+    'حجز مواعيد': 'Book lessons',
+    'يتكرر الموعد؟': 'Repeat this booking?',
+    'كل أسبوع لمدة {0} أسابيع': 'Every week for {0} weeks',
+    'وقت مختلف لكل يوم': 'Different times on each day',
+    'وقت الحصص في الأيام المختارة': 'Time for all selected days',
+    'تأكيد الحجز': 'Confirm booking',
+    'جاري الحفظ…': 'Saving…',
+    'تم حجز المواعيد': 'Lessons booked',
+    'عدد الحصص: {0} · {1} · من {2} إلى {3}': 'Lessons: {0} · {1} · {2} – {3}',
     'اختار يومًا واحدًا على الأقل': 'Choose at least one day',
     'عرض الأسبوع': 'View week',
     'موعد واحد': '1 lesson',

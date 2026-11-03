@@ -37,13 +37,11 @@ test('a newly added student books weekly lessons directly and a group accepts op
     await dialog.getByLabel('الدفع بعد كام حصة؟', { exact: true }).fill('3');
     await dialog.getByLabel('مبلغ الدورة بالريال', { exact: true }).fill('150');
     await dialog.getByRole('checkbox', { name: 'الاثنين', exact: true }).check();
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
-    await expect(dialog).toBeHidden();
     await page.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
     let saving = page.waitForResponse(response =>
         response.url().endsWith('/api/weekly-planner') && response.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
+    await page.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     expect((await saving).status()).toBe(201);
     expect((await (await saving).json()).data).toHaveLength(4);
     expect((await (await page.request.get('/api/students')).json()).meta.total).toBe(1);
@@ -83,13 +81,11 @@ test('a newly added student books weekly lessons directly and a group accepts op
     await expect(dialog.getByRole('checkbox', { name: 'طالب جديد', exact: true })).toBeVisible();
     await dialog.getByRole('checkbox', { name: 'طالب جديد', exact: true }).check();
     await dialog.getByLabel('مبلغ الدورة بالريال', { exact: true }).fill('200');
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
-    await expect(dialog).toBeHidden();
     await page.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('1');
     saving = page.waitForResponse(response =>
         response.url().endsWith('/api/weekly-planner') && response.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
+    await page.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     expect((await saving).status()).toBe(201);
     const saved = (await (await saving).json()).data;
     expect(saved[0].subjects).toEqual(['رياضيات', 'علوم']);

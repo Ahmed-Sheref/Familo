@@ -68,12 +68,14 @@ test('teacher arranges three different times inline, sees conflicts across repea
     await expect(page.getByTestId('week-day-0').locator('.week-entry.is-scheduled')).toHaveCount(1);
     await form.getByLabel('الحصة لمين؟', { exact: true }).selectOption(nextBook);
     await expect(form.getByRole('alert')).toContainText('مجموعة أ');
-    await expect(form.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true })).toBeDisabled();
+    await expect(form.getByRole('button', { name: /^تأكيد الحجز/ })).toBeDisabled();
     const saturday = form.getByRole('region', { name: 'موعد يوم السبت', exact: true });
-    await expect(saturday.getByLabel('المواعيد الموجودة', { exact: true })).toContainText('مجموعة أ');
+    await saturday.getByText('المواعيد الموجودة', { exact: true }).click();
+    await expect(saturday.locator('.week-reserved')).toContainText('مجموعة أ');
     await saturday.getByLabel('الساعة', { exact: true }).selectOption('5');
     await form.getByRole('checkbox', { name: 'الاثنين', exact: true }).check();
     await form.getByRole('checkbox', { name: 'الأربعاء', exact: true }).check();
+    await form.getByRole('checkbox', { name: 'وقت مختلف لكل يوم', exact: true }).check();
     await form.getByRole('region', { name: 'موعد يوم الاثنين', exact: true }).getByLabel('الساعة',
     {
         exact: true,
@@ -84,23 +86,18 @@ test('teacher arranges three different times inline, sees conflicts across repea
     }).selectOption('7');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: 'test-results/familo-inline-week-add-mobile.png', fullPage: true });
-    await form.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
-    await expect(page.locator('.week-entry.is-draft')).toHaveCount(3);
-    expect((await (await page.request.get('/api/sessions')).json()).meta.total).toBe(3);
-    await page.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
-    form = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
+    await form.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
     await expect(form.getByRole('alert')).toContainText('مجموعة أ');
+    await expect(form.getByRole('button', { name: /^تأكيد الحجز/ })).toBeDisabled();
+    expect((await (await page.request.get('/api/sessions')).json()).meta.total).toBe(3);
     await form.getByRole('region', { name: 'موعد يوم السبت', exact: true }).getByLabel('الساعة',
     {
         exact: true,
     }).selectOption('6');
-    await form.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
-    await page.screenshot({ path: 'test-results/familo-inline-week-drafts-mobile.png', fullPage: true });
     const saving = page.waitForResponse(response =>
         response.url().endsWith('/api/weekly-planner') && response.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
+    await page.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     expect((await saving).status()).toBe(201);
     expect((await (await saving).json()).data).toHaveLength(6);
     await expect(page.locator('.week-entry.is-draft')).toHaveCount(0);
@@ -124,6 +121,23 @@ test('teacher arranges three different times inline, sees conflicts across repea
             DateTime.fromISO(lesson.startsAt).setZone('Asia/Riyadh').toFormat('HH:mm')
         ),
     ).toEqual(['18:30', '18:30']);
+    // Moving just one lesson must leave the next week's recurrence untouched.
+    await page.getByTestId('week-day-2').getByRole('button', { name: 'تعديل موعد مجموعة ب', exact: true })
+        .click();
+    form = page.getByRole('form', { name: 'تعديل الموعد داخل الأسبوع', exact: true });
+    await form.getByRole('radio', { name: 'الثلاثاء', exact: true }).check();
+    await form.getByRole('button', { name: 'حفظ التعديل', exact: true }).click();
+    await expect(form).toBeHidden();
+    await expect(page.getByTestId('week-day-2').locator('.week-entry').filter({ hasText: 'مجموعة ب' }))
+        .toHaveCount(0);
+    await expect(page.getByTestId('week-day-3').locator('.week-entry').filter({ hasText: 'مجموعة ب' }))
+        .toHaveCount(1);
+    const moved = (await (await page.request.get('/api/sessions?limit=100')).json()).data.filter((
+        lesson: any,
+    ) => lesson.group?._id === nextBook);
+    expect(
+        moved.filter((lesson: any) => DateTime.fromISO(lesson.startsAt).setZone('Asia/Riyadh').weekday === 1),
+    ).toHaveLength(1);
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await page.setViewportSize({ width: 320, height: 700 });
     await expect(page.getByRole('region', { name: 'Week appointments', exact: true })).toBeVisible();
@@ -176,12 +190,10 @@ test('unsaved work is guarded and a lost save response can be retried without du
     await page.getByRole('button', { name: 'إضافة موعد يوم السبت', exact: true }).click();
     const form = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await form.getByLabel('الحصة لمين؟', { exact: true }).selectOption(book._id);
-    await form.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
-    await expect(page.locator('.week-entry.is-draft')).toHaveCount(1);
     await page.getByRole('button', { name: 'العودة للجدول اليومي', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'فيه مواعيد لم تُحفظ', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'أكمل الترتيب', exact: true }).click();
-    await expect(page.locator('.week-entry.is-draft')).toHaveCount(1);
+    await expect(form).toBeVisible();
     let attempts = 0;
     await page.route('**/api/weekly-planner', async route =>
     {
@@ -196,12 +208,20 @@ test('unsaved work is guarded and a lost save response can be retried without du
             await route.continue();
         }
     });
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
-    await expect(page.locator('.week-save-bar').getByRole('alert')).toContainText('تعذر الاتصال');
+    await page.getByRole('button', { name: /^تأكيد الحجز/ }).click();
+    await expect(form.getByRole('alert')).toContainText('تعذر الاتصال');
     expect((await (await page.request.get('/api/sessions')).json()).meta.total).toBe(1);
-    await expect(page.locator('.week-entry.is-draft')).toHaveCount(1);
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
-    await expect(page.locator('.week-entry.is-draft')).toHaveCount(0);
+    await expect(form).toBeVisible();
+    // Load the saved lesson while the failed booking form stays open.
+    const refresh = page.waitForResponse(response =>
+        response.url().includes('/api/sessions?') && response.request().method() === 'GET'
+    );
+    await form.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
+    await refresh;
+    await expect(page.locator('.week-entry.is-scheduled')).toHaveCount(1);
+    await form.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('1');
+    await page.getByRole('button', { name: /^تأكيد الحجز/ }).click();
+    await expect(form).toBeHidden();
     expect(attempts).toBe(2);
     expect((await (await page.request.get('/api/sessions')).json()).meta.total).toBe(1);
 });

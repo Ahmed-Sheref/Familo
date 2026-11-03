@@ -52,12 +52,9 @@ test('mobile date stays compact and the inline weekly editor books days without 
     await dialog.getByLabel('الفترة', { exact: true }).selectOption('am');
     await dialog.getByRole('checkbox', { name: 'الاثنين', exact: true }).check();
     await page.screenshot({ path: 'test-results/familo-mobile-weekly-fullscreen.png' });
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
+    await dialog.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     await expect(dialog).toBeHidden();
-    await expect(mobile.locator('.is-draft')).toHaveCount(2);
-    await page.getByTestId('week-day-2').getByRole('button', { name: 'إزالة الموعد المقترح', exact: true })
-        .click();
-    await expect(page.getByTestId('week-day-2').locator('.is-draft')).toHaveCount(0);
+    await expect(mobile.locator('.is-scheduled')).toHaveCount(2);
     await mobile.getByRole('button', { name: 'إضافة موعد يوم الاثنين', exact: true }).click();
     dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(
@@ -67,15 +64,13 @@ test('mobile date stays compact and the inline weekly editor books days without 
     await dialog.getByLabel('الدقيقة', { exact: true }).selectOption('30');
     await dialog.getByLabel('الفترة', { exact: true }).selectOption('pm');
     await dialog.getByRole('checkbox', { name: 'الأربعاء', exact: true }).check();
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
-    await expect(dialog).toBeHidden();
     await page.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
     const saved = page.waitForResponse(response =>
         response.url().endsWith('/api/weekly-planner') && response.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
+    await page.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     expect((await saved).status()).toBe(201);
-    expect((await (await saved).json()).data).toHaveLength(6);
+    expect((await (await saved).json()).data).toHaveLength(4);
     await expect(page.getByTestId('week-day-0').locator('.week-entry')).toHaveCount(1);
     await page.getByTestId('week-day-0').locator('.week-saved-main').click();
     await expect(page.getByRole('form', { name: 'تعديل الموعد داخل الأسبوع', exact: true })).toBeVisible();

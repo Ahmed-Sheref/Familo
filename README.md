@@ -19,7 +19,7 @@ The home page suggests one next step based on the teacher's records: add student
 ## Features
 
 - **Students and groups** — student profiles, optional guardian details, group memberships, and individual enrollments.
-- **Lesson scheduling** — daily, weekly, and monthly views; recurring appointments; inline weekly booking; and conflict detection across repeat weeks.
+- **Lesson scheduling** — daily, weekly, and monthly views; recurring appointments; weekly booking with one confirmation, shared or per-day times, a recurrence summary, and conflict detection across repeat weeks.
 - **Lesson register** — individual and group notebooks with attendance, lesson-cycle progress, term billing, postponements, and linked makeup lessons.
 - **Billing and collection** — per-student dues, invoices, partial payments, allocation history, and auditable receipt reversals.
 - **Reports** — revenue and attendance charts, date/student/group filters, and Arabic/English CSV exports.

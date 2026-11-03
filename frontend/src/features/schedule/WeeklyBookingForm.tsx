@@ -1,7 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SubjectFields, subjectValues } from '../../components/SubjectFields';
 import { TimePicker } from '../../components/TimePicker';
 import { getLocale, t as tr } from '../../i18n/translations';
@@ -20,23 +19,24 @@ interface WeeklyBookingFormProps
     weeks: number;
     books: RecordData[];
     lessons: RecordData[];
-    drafts: PlannerSlot[];
+    onWeeks: (weeks: number) => void;
     checking: boolean;
     onCancel: () => void;
-    onCommit: (slots: PlannerSlot[], scope: string) => Promise<void>;
+    onCommit: (slots: PlannerSlot[], scope: string, requestKey: string) => Promise<void>;
     onBusy: (busy: boolean) => void;
 }
 
 export function WeeklyBookingForm(
-    { initial, first, weeks, books, lessons, drafts, checking, onCancel, onCommit, onBusy }:
+    { initial, first, weeks, books, lessons, onWeeks, checking, onCancel, onCommit, onBusy }:
         WeeklyBookingFormProps,
 )
 {
-    const draft = initial.draftIndex === undefined ? undefined : drafts[initial.draftIndex];
     const lesson = initial.lesson;
     const originalId = lesson
         ? refId(lesson.type === 'group' ? lesson.group : lesson.enrollment)
-        : draft?.book ?? '';
+        : books.length === 1
+        ? books[0]._id
+        : '';
     const [book, setBook] = useState(originalId);
     const [days, setDays] = useState([initial.weekday]);
     const [times, setTimes] = useState<Record<number, string>>(() =>
@@ -48,30 +48,48 @@ export function WeeklyBookingForm(
                 (DateTime.fromISO(lesson.endsAt).toMillis() - DateTime.fromISO(lesson.startsAt).toMillis())
                     / 60000,
             )
-            : draft?.duration ?? 60,
+            : 60,
     );
     const [subjects, setSubjects] = useState<string[]>(
         lesson?.subjects?.length
             ? lesson.subjects
             : lesson
             ? [lesson.subject ?? '']
-            : draft?.subjects ?? [''],
+            : books.find(item => item._id === originalId)?.subjects ?? [''],
     );
     const [rules, setRules] = useState<RecordData>(DEFAULT_BILLING_RULES);
     const [students, setStudents] = useState<string[]>([]);
     const [scope, setScope] = useState('single');
+    const [differentTimes, setDifferentTimes] = useState(false);
     const [error, setError] = useState('');
+    const [attempt, setAttempt] = useState<{ fingerprint: string; key: string; }>();
     const [busy, setBusy] = useState(false);
     const [requestKey] = useState(() => crypto.randomUUID());
-    const client = useQueryClient();
     const heading = useRef<HTMLHeadingElement>(null);
     const selected = books.find(item => item._id === book);
     const repeatWeeks = lesson ? 1 : weeks;
     useEffect(() =>
     {
-        heading.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        heading.current?.focus({ preventScroll: true });
+        heading.current?.scrollIntoView(
+            {
+                block: 'nearest',
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            },
+        );
     }, []);
-    const occupied = useMemo(() =>
+    const slots = [...days].sort((a, b) => a - b).map(weekday => (
+        {
+            kind: selected?.kind ?? '',
+            book,
+            weekday,
+            time: times[weekday],
+            duration,
+            subjects: subjectValues(subjects),
+        }
+    ));
+    const fingerprint = JSON.stringify({ slots, weeks, scope });
+    const occupied = (() =>
     {
         const excluded = lesson
             ? lessons.filter(item =>
@@ -83,22 +101,15 @@ export function WeeklyBookingForm(
         return occupiedTimes(
             first,
             weeks,
-            lessons,
-            drafts.filter((_, index) => index !== initial.draftIndex),
+            lessons.filter(item =>
+                !attempt || attempt.fingerprint !== fingerprint
+                || item.scheduleBatch !== attempt.key
+            ),
+            [],
             books,
             excluded,
         );
-    }, [first, weeks, lessons, drafts, books, initial.draftIndex, lesson, scope]);
-    const slots = [...days].sort((a, b) => a - b).map(weekday => (
-        {
-            kind: selected?.kind ?? '',
-            book,
-            weekday,
-            time: times[weekday],
-            duration,
-            subjects: subjectValues(subjects),
-        }
-    ));
+    })();
     const availability = slots.map((slot, index) =>
     {
         // Include the other selected days: a late lesson may overlap the next day.
@@ -142,13 +153,14 @@ export function WeeklyBookingForm(
                         students,
                         requestKey,
                     );
-                    await client.invalidateQueries(
-                        { predicate: query => ['notebooks', 'students'].includes(String(query.queryKey[0])) },
-                    );
-                    await onCommit(
-                        slots.map(slot => ({ ...slot, kind: prepared.kind, book: prepared._id })),
-                        scope,
-                    );
+                    const preparedSlots = slots.map(slot => (
+                        { ...slot, kind: prepared.kind, book: prepared._id }
+                    ));
+                    const nextAttempt = attempt?.fingerprint === fingerprint
+                        ? attempt
+                        : { fingerprint, key: crypto.randomUUID() };
+                    setAttempt(nextAttempt);
+                    await onCommit(preparedSlots, scope, nextAttempt.key);
                 }
                 catch (reason)
                 {
@@ -162,13 +174,11 @@ export function WeeklyBookingForm(
             }}
         >
             <div className='week-form-heading'>
-                <h3 ref={heading}>
+                <h3 ref={heading} tabIndex={-1}>
                     {tr(
                         lesson
                             ? 'تعديل الموعد'
-                            : initial.draftIndex === undefined
-                            ? 'إضافة مواعيد'
-                            : 'تعديل الموعد المقترح',
+                            : 'حجز مواعيد',
                     )}
                 </h3>
                 <button
@@ -210,49 +220,73 @@ export function WeeklyBookingForm(
                     students={students}
                     onStudents={setStudents}
                 />
-                {!lesson && (
-                    <fieldset className='week-days-picker'>
-                        <legend>{tr('أيام الحصص في الأسبوع')}</legend>
-                        <div>
-                            {Array.from({ length: 7 }, (_, weekday) =>
-                            {
-                                const name = first.plus({ days: weekday }).setLocale(getLocale()).toFormat(
-                                    'cccc',
-                                );
-                                return (
-                                    <label key={weekday} className={days.includes(weekday) ? 'chosen' : ''}>
-                                        <input
-                                            type='checkbox'
-                                            checked={days.includes(weekday)}
-                                            onChange={event =>
+                <fieldset className='week-days-picker'>
+                    <legend>{tr(lesson ? 'يوم الحصة' : 'أيام الحصص في الأسبوع')}</legend>
+                    <div>
+                        {Array.from({ length: 7 }, (_, weekday) =>
+                        {
+                            const name = first.plus({ days: weekday }).setLocale(getLocale()).toFormat(
+                                'cccc',
+                            );
+                            return (
+                                <label key={weekday} className={days.includes(weekday) ? 'chosen' : ''}>
+                                    <input
+                                        type={lesson ? 'radio' : 'checkbox'}
+                                        name={lesson ? 'lesson-day' : undefined}
+                                        checked={days.includes(weekday)}
+                                        onChange={event =>
+                                        {
+                                            if (lesson)
                                             {
-                                                if (event.target.checked)
-                                                {
-                                                    setTimes(current => (
-                                                        {
-                                                            ...current,
-                                                            [weekday]: current[days[0] ?? initial.weekday],
-                                                        }
-                                                    ));
-                                                    setDays(current => [...current, weekday]);
-                                                }
-                                                else
-                                                {
-                                                    setDays(current =>
-                                                        current.filter(value =>
-                                                            value !== weekday
-                                                        )
-                                                    );
-                                                }
+                                                setDays([weekday]);
                                                 setError('');
-                                            }}
-                                        />
-                                        {name}
-                                    </label>
-                                );
-                            })}
-                        </div>
-                    </fieldset>
+                                                return;
+                                            }
+                                            if (event.target.checked)
+                                            {
+                                                setTimes(current => (
+                                                    {
+                                                        ...current,
+                                                        [weekday]: current[days[0] ?? initial.weekday],
+                                                    }
+                                                ));
+                                                setDays(current => [...current, weekday]);
+                                            }
+                                            else
+                                            {
+                                                setDays(current =>
+                                                    current.filter(value => value !== weekday)
+                                                );
+                                            }
+                                            setError('');
+                                        }}
+                                    />
+                                    {name}
+                                </label>
+                            );
+                        })}
+                    </div>
+                </fieldset>
+                {days.length > 1 && (
+                    <label className='week-different-times'>
+                        <input
+                            type='checkbox'
+                            checked={differentTimes}
+                            onChange={event =>
+                            {
+                                setDifferentTimes(event.target.checked);
+                                if (!event.target.checked)
+                                {
+                                    setTimes(current =>
+                                        Object.fromEntries(
+                                            Array.from({ length: 7 }, (_, day) => [day, current[days[0]]]),
+                                        )
+                                    );
+                                }
+                            }}
+                        />
+                        {tr('وقت مختلف لكل يوم')}
+                    </label>
                 )}
                 <label className='book-field'>
                     <span>{tr('مدة الحصة')}</span>
@@ -270,13 +304,17 @@ export function WeeklyBookingForm(
                     {!days.length && (
                         <p className='inline-error' role='alert'>{tr('اختار يومًا واحدًا على الأقل')}</p>
                     )}
-                    {availability.map(({ slot, conflict, suggestions }) =>
+                    {availability.map(({ slot, conflict, suggestions }, index) =>
                     {
                         const day = first.plus({ days: slot.weekday });
                         const dayName = day.setLocale(getLocale()).toFormat('cccc');
                         const dayStart = day.toMillis();
                         const dayEnd = day.plus({ days: 1 }).toMillis();
                         const reserved = occupied.filter(item => item.start < dayEnd && item.end > dayStart);
+                        if (!differentTimes && index > 0 && !conflict)
+                        {
+                            return null;
+                        }
                         return (
                             <section
                                 key={slot.weekday}
@@ -284,29 +322,40 @@ export function WeeklyBookingForm(
                                 aria-label={tr('موعد يوم {0}', { 0: dayName })}
                             >
                                 <h4>
-                                    {dayName}
+                                    {differentTimes || days.length === 1 || index > 0
+                                        ? dayName
+                                        : tr('وقت الحصص في الأيام المختارة')}
                                     <span>{day.setLocale(getLocale()).toFormat('d LLL')}</span>
                                 </h4>
                                 {reserved.length > 0 && (
-                                    <div className='week-reserved' aria-label={tr('المواعيد الموجودة')}>
-                                        {reserved.map((item, index) => (
-                                            <span key={index}>
-                                                {time(
-                                                    DateTime.fromMillis(item.start).toISO()!,
-                                                    first.zoneName!,
-                                                )} — {time(
-                                                    DateTime.fromMillis(item.end).toISO()!,
-                                                    first.zoneName!,
-                                                )} · {item.name}
-                                            </span>
-                                        ))}
-                                    </div>
+                                    <details className='week-reserved-details'>
+                                        <summary>{tr('المواعيد الموجودة')}</summary>
+                                        <div className='week-reserved'>
+                                            {reserved.map((item, index) => (
+                                                <span key={index}>
+                                                    {time(
+                                                        DateTime.fromMillis(item.start).toISO()!,
+                                                        first.zoneName!,
+                                                    )} — {time(
+                                                        DateTime.fromMillis(item.end).toISO()!,
+                                                        first.zoneName!,
+                                                    )} · {item.name}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </details>
                                 )}
                                 <TimePicker
                                     value={times[slot.weekday]}
                                     onChange={value =>
                                     {
-                                        setTimes(current => ({ ...current, [slot.weekday]: value }));
+                                        setTimes(current =>
+                                            differentTimes
+                                                ? { ...current, [slot.weekday]: value }
+                                                : Object.fromEntries(
+                                                    Array.from({ length: 7 }, (_, day) => [day, value]),
+                                                )
+                                        );
                                         setError('');
                                     }}
                                 />
@@ -326,7 +375,7 @@ export function WeeklyBookingForm(
                                         })}
                                     </p>
                                 )}
-                                {suggestions.length > 0 && (
+                                {conflict && suggestions.length > 0 && (
                                     <div className='week-suggestions'>
                                         <span>{tr('أوقات متاحة')}</span>
                                         {suggestions.map(value => (
@@ -334,9 +383,16 @@ export function WeeklyBookingForm(
                                                 type='button'
                                                 key={value}
                                                 onClick={() =>
-                                                    setTimes(current => (
-                                                        { ...current, [slot.weekday]: value }
-                                                    ))}
+                                                    setTimes(current =>
+                                                        differentTimes
+                                                            ? { ...current, [slot.weekday]: value }
+                                                            : Object.fromEntries(
+                                                                Array.from(
+                                                                    { length: 7 },
+                                                                    (_, day) => [day, value],
+                                                                ),
+                                                            )
+                                                    )}
                                             >
                                                 {time(
                                                     slotStart(first, { ...slot, time: value }).toISO()!,
@@ -350,20 +406,23 @@ export function WeeklyBookingForm(
                         );
                     })}
                 </div>
-                {days.length > 1 && (
-                    <button
-                        type='button'
-                        className='week-copy-time'
-                        onClick={() =>
-                            setTimes(current => (
-                                {
-                                    ...current,
-                                    ...Object.fromEntries(days.map(day => [day, current[days[0]]])),
-                                }
+                {!lesson && (
+                    <label className='book-field'>
+                        <span>{tr('يتكرر الموعد؟')}</span>
+                        <select
+                            aria-label={tr('عدد أسابيع الجدول')}
+                            value={weeks}
+                            onChange={event => onWeeks(Number(event.target.value))}
+                        >
+                            {[1, 2, 4, 8, 12, 16, 26].map(value => (
+                                <option key={value} value={value}>
+                                    {value === 1
+                                        ? tr('هذا الأسبوع فقط')
+                                        : tr('كل أسبوع لمدة {0} أسابيع', { 0: number(value) })}
+                                </option>
                             ))}
-                    >
-                        {tr('نفس وقت اليوم الأول لكل الأيام')}
-                    </button>
+                        </select>
+                    </label>
                 )}
                 {lesson?.recurrenceId && (
                     <label className='book-field'>
@@ -383,6 +442,20 @@ export function WeeklyBookingForm(
                     <SubjectFields value={subjects} onChange={setSubjects} />
                 </details>
                 {error && <p className='inline-error' role='alert'>{error}</p>}
+                {!lesson && selected && days.length > 0 && (
+                    <p className='week-booking-summary' role='status'>
+                        {tr('عدد الحصص: {0} · {1} · من {2} إلى {3}',
+                        {
+                            0: number(days.length * weeks),
+                            1: selected.name,
+                            2: date(slotStart(first, slots[0]).toISO()!, first.zoneName!),
+                            3: date(
+                                slotStart(first.plus({ weeks: weeks - 1 }), slots[slots.length - 1]).toISO()!,
+                                first.zoneName!,
+                            ),
+                        })}
+                    </p>
+                )}
                 <div className='week-form-actions'>
                     <button
                         type='submit'
@@ -390,7 +463,11 @@ export function WeeklyBookingForm(
                         disabled={!selected || !days.length || conflicts || checking || busy}
                     >
                         <Check size={17} />
-                        {tr(lesson ? 'حفظ التعديل' : 'إضافة المواعيد للأسبوع')}
+                        {busy
+                            ? tr('جاري الحفظ…')
+                            : lesson
+                            ? tr('حفظ التعديل')
+                            : tr('تأكيد الحجز')}
                     </button>
                     <button type='button' className='btn secondary' onClick={onCancel}>{tr('إلغاء')}</button>
                 </div>

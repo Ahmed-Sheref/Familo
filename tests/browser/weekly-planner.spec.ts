@@ -48,31 +48,35 @@ test('home opens the schedule and weekly slots book multiple weekdays with corre
     await dialog.getByLabel('الساعة', { exact: true }).first().selectOption('12');
     await dialog.getByLabel('الدقيقة', { exact: true }).first().selectOption('30');
     await dialog.getByLabel('الفترة', { exact: true }).first().selectOption('pm');
-    await dialog.getByRole('button', { name: 'نفس وقت اليوم الأول لكل الأيام', exact: true }).click();
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
+    await dialog.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
+    await dialog.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.locator('.week-entry.is-draft')).toHaveCount(3);
+    await expect(page.locator('.week-entry.is-scheduled')).toHaveCount(3);
     await page.getByRole('button', { name: 'إضافة موعد يوم الأحد', exact: true }).click();
     dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(bookId);
     await dialog.getByLabel('الساعة', { exact: true }).selectOption('12');
     await dialog.getByLabel('الدقيقة', { exact: true }).selectOption('30');
     await dialog.getByLabel('الفترة', { exact: true }).selectOption('am');
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.locator('.week-entry.is-draft')).toHaveCount(4);
     await page.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
     await page.screenshot({ path: 'test-results/familo-weekly-planner-desktop.png', fullPage: true });
     const saved = page.waitForResponse(r =>
         r.url().endsWith('/api/weekly-planner') && r.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
+    await page.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     const response = await saved;
     expect(response.status()).toBe(201);
     const records = (await response.json()).data;
-    expect(records).toHaveLength(8);
+    expect(records).toHaveLength(2);
     expect(records.map((s: any) => DateTime.fromISO(s.startsAt).setZone('Asia/Riyadh').toFormat('HH:mm')))
-        .toEqual(['12:30', '12:30', '12:30', '12:30', '12:30', '12:30', '00:30', '00:30']);
+        .toEqual(['00:30', '00:30']);
+    const all = (await (await page.request.get('/api/sessions?limit=100')).json()).data;
+    expect(all).toHaveLength(8);
+    expect(
+        all.filter((s: any) =>
+            DateTime.fromISO(s.startsAt).setZone('Asia/Riyadh').toFormat('HH:mm') === '12:30'
+        ),
+    ).toHaveLength(6);
     const before = (await (await page.request.get(`/api/notebooks/group/${bookId}`)).json()).data;
     await expect(page.locator('.week-entry.is-draft')).toHaveCount(0);
     await page.getByRole('button', { name: 'العودة للجدول اليومي', exact: true }).click();

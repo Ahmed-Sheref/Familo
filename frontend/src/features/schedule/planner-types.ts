@@ -14,6 +14,5 @@ export interface PlannerEditor
 {
     weekday: number;
     time: string;
-    draftIndex?: number;
     lesson?: RecordData;
 }
