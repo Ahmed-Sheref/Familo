@@ -24,6 +24,7 @@ FAMILO brings a tutor's daily work into one place: plan individual and group les
 - **Parent follow-up** — dated attendance summaries that teachers preview and copy to share themselves.
 - **Backups** — teacher-scoped exports, restore previews, and confirmed restoration with a recovery copy.
 - **Bilingual experience** — Arabic RTL and English LTR layouts, localized dates and numbers, and responsive mobile views.
+- **Interactive tutorial** — a replayable spotlight tour through students, groups, scheduling, postponements, makeups, attendance, and collection, with examples that leave workspace records untouched. Start it from the help button in the top bar.
 - **Account security** — teacher registration, bcrypt password hashing, HTTP-only cookie sessions, origin checks, rate limiting, and owner-scoped records.
 
 Scheduling a lesson does not charge it. Attendance confirmation updates lesson counters and billing through database transactions. See [business rules](docs/BUSINESS-RULES.md) for the accounting and attendance conventions.

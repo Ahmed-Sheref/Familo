@@ -5,6 +5,7 @@ import { Brand } from '../components/Brand';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { ProductTour } from '../features/tutorial/ProductTour';
 import { useLanguage } from '../hooks/useLanguage';
 import { t as tr } from '../i18n/translations';
 
@@ -66,6 +67,7 @@ export function AppLayout()
                     </NavLink>
                 </nav>
                 <div className='notebook-account'>
+                    <ProductTour />
                     <LanguageSwitch />
                     <div
                         className='notebook-menu'

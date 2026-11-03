@@ -1,0 +1,126 @@
+.tour-launch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 7px 10px;
+    border: 1px solid #dce5dc;
+    border-radius: 9px;
+    color: #28624e;
+    white-space: nowrap;
+    font-size: 13px;
+}
+.tour-launch svg {
+    flex-shrink: 0;
+}
+.product-tour {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+}
+.tour-shade {
+    position: absolute;
+    inset: 0;
+}
+.tour-card {
+    position: absolute;
+    inset-inline-end: 24px;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #fffefa;
+    padding: 20px;
+    border: 1px solid #dce5dc;
+    border-radius: 16px;
+    box-shadow: 0 14px 60px #102b2240;
+    color: #293e39;
+}
+.tour-card:focus {
+    outline: none;
+}
+.tour-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #576c5d;
+    font-size: 12px;
+}
+.tour-card-top button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+}
+.tour-card h2 {
+    font-size: 20px;
+    margin: 6px 0 12px;
+}
+.tour-card p,
+.tour-example {
+    font-size: 15px;
+    line-height: 1.9;
+}
+.tour-example {
+    padding: 12px;
+    margin-top: 14px;
+    background: #f5edda;
+    border-radius: 10px;
+    color: #564c2f;
+}
+.tour-progress {
+    height: 4px;
+    background: #e1e8de;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-block: 20px 14px;
+}
+.tour-progress span {
+    display: block;
+    height: 100%;
+    background: #28624e;
+}
+.tour-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.tour-actions button {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #dce5dc;
+    border-radius: 8px;
+}
+.tour-actions .tour-next {
+    flex: 1;
+    color: white;
+    background: #28624e;
+    border-color: #28624e;
+}
+@media (max-width: 1200px) {
+    .tour-launch span {
+        display: none;
+    }
+}
+@media (max-width: 700px) {
+    .tour-card {
+        inset-inline: 16px;
+        padding: 16px;
+    }
+    .notebook-account {
+        gap: 5px;
+    }
+    .tour-launch {
+        padding: 7px;
+        min-width: 38px;
+        justify-content: center;
+    }
+}
+@media (max-width: 360px) {
+    .notebook-topbar .familo-brand img {
+        width: 84px;
+        height: 48px;
+    }
+}

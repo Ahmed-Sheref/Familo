@@ -20,6 +20,7 @@ import './feedback.css';
 import './reports.css';
 import './mobile.css';
 import './weekly-workspace.css';
+import './features/tutorial/tutorial.css';
 const client = new QueryClient(
     {
         defaultOptions:
