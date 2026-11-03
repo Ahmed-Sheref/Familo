@@ -233,6 +233,7 @@ export function WeeklyBookingForm(
                                     <input
                                         type={lesson ? 'radio' : 'checkbox'}
                                         name={lesson ? 'lesson-day' : undefined}
+                                        aria-label={name}
                                         checked={days.includes(weekday)}
                                         onChange={event =>
                                         {
@@ -261,7 +262,9 @@ export function WeeklyBookingForm(
                                             setError('');
                                         }}
                                     />
-                                    {name}
+                                    <span>
+                                        {first.plus({ days: weekday }).setLocale(getLocale()).toFormat('ccc')}
+                                    </span>
                                 </label>
                             );
                         })}
@@ -443,18 +446,29 @@ export function WeeklyBookingForm(
                 </details>
                 {error && <p className='inline-error' role='alert'>{error}</p>}
                 {!lesson && selected && days.length > 0 && (
-                    <p className='week-booking-summary' role='status'>
-                        {tr('عدد الحصص: {0} · {1} · من {2} إلى {3}',
-                        {
-                            0: number(days.length * weeks),
-                            1: selected.name,
-                            2: date(slotStart(first, slots[0]).toISO()!, first.zoneName!),
-                            3: date(
-                                slotStart(first.plus({ weeks: weeks - 1 }), slots[slots.length - 1]).toISO()!,
-                                first.zoneName!,
-                            ),
-                        })}
-                    </p>
+                    <div className='week-booking-summary' role='status'>
+                        <strong>
+                            <bdi>{selected.name}</bdi>
+                        </strong>
+                        <span>{tr('عدد الحصص: {0}', { 0: number(days.length * weeks) })}</span>
+                        <span>
+                            <bdi>{date(slotStart(first, slots[0]).toISO()!, first.zoneName!)}</bdi>
+                            {days.length * weeks > 1 && (
+                                <>
+                                    {' — '}
+                                    <bdi>
+                                        {date(
+                                            slotStart(
+                                                first.plus({ weeks: weeks - 1 }),
+                                                slots[slots.length - 1],
+                                            ).toISO()!,
+                                            first.zoneName!,
+                                        )}
+                                    </bdi>
+                                </>
+                            )}
+                        </span>
+                    </div>
                 )}
                 <div className='week-form-actions'>
                     <button

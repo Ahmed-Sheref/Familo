@@ -143,6 +143,25 @@ test('teacher arranges three different times inline, sees conflicts across repea
     await expect(page.getByRole('region', { name: 'Week appointments', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: 'test-results/familo-inline-week-mobile-en.png', fullPage: true });
+    await page.getByRole('button', { name: 'Add a lesson on Saturday', exact: true }).click();
+    const compactForm = page.locator('.week-booking-form');
+    await compactForm.getByLabel('Who is this lesson for?', { exact: true }).selectOption(nextBook);
+    for (const checkbox of await compactForm.getByRole('checkbox').all())
+    {
+        const box = await checkbox.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(13);
+        const fits = await checkbox.evaluate(input =>
+        {
+            const box = input.getBoundingClientRect();
+            const label = input.closest('label')!.getBoundingClientRect();
+            return box.left >= label.left && box.right <= label.right;
+        });
+        expect(fits).toBe(true);
+    }
+    await compactForm.getByRole('checkbox', { name: 'Wednesday', exact: true }).check();
+    await expect(compactForm.getByRole('status')).toContainText('Lessons: 2');
+    await page.screenshot({ path: 'test-results/familo-week-form-en-320.png', fullPage: true });
+    await page.getByRole('button', { name: 'Close lesson form', exact: true }).click();
     await page.getByRole('button', { name: 'Back to daily schedule', exact: true }).click();
     await page.getByRole('tab', { name: 'Weekly', exact: true }).click();
     await expect(page.locator('.week-agenda')).toBeVisible();

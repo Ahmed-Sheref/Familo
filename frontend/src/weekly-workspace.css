@@ -240,6 +240,7 @@
     cursor: pointer;
 }
 .week-days-picker input {
+    flex-shrink: 0;
     accent-color: #2c6b4f;
     width: 14px;
     height: 14px;
@@ -493,6 +494,8 @@
     cursor: pointer;
 }
 .week-booking-summary {
+    display: grid;
+    gap: 4px;
     background: #eef4e9;
     padding: 12px;
     border-radius: 10px;
