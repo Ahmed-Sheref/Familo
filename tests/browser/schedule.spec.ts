@@ -146,9 +146,9 @@ test('teacher edits single and recurring lessons from day, week and month views 
         series[1].startsAt,
     );
     await page.getByRole('tab', { name: 'أسبوعي', exact: true }).click();
-    await expect(page.locator('.view-week .schedule-calendar-day')).toHaveCount(7);
+    await expect(page.locator('.week-agenda .week-day')).toHaveCount(7);
     await page.screenshot({ path: 'test-results/familo-schedule-week.png', fullPage: true });
-    await page.locator('.calendar-lesson').first().click();
+    await page.locator('.week-saved-main').first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'تعديل الموعد', exact: true }).click();
     dialog = page.getByRole('dialog');
     await dialog.getByLabel('تطبيق التعديل على', { exact: true }).selectOption('following');
@@ -171,8 +171,8 @@ test('teacher edits single and recurring lessons from day, week and month views 
     await page.screenshot({ path: 'test-results/familo-schedule-month-mobile.png', fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('tab', { name: 'Weekly', exact: true }).click();
-    await expect(page.locator('.view-week .schedule-calendar-day')).toHaveCount(7);
-    await page.locator('.calendar-lesson').first().click();
+    await expect(page.locator('.week-agenda .week-day')).toHaveCount(7);
+    await page.locator('.week-saved-main').first().click();
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Reschedule', exact: true }))
         .toBeVisible();
     expect(errors).toEqual([]);

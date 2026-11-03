@@ -439,61 +439,11 @@
 .schedule-calendar-section {
     margin-bottom: 22px;
 }
-.calendar-scroll-hint {
-    font-size: 12px;
-    color: #77866a;
-    margin: 0 0 14px;
-    line-height: 1.9;
-}
-.calendar-tap-hint,
-.calendar-day-name,
 .calendar-weekday-short {
     display: none;
 }
-.calendar-tap-hint {
-    color: #657a60;
-    font-size: 12px;
-    line-height: 1.7;
-    margin: 0 0 12px;
-}
-.schedule-overview .calendar-scroll-hint {
-    display: none;
-}
-.schedule-overview .calendar-tap-hint {
-    display: block;
-}
 .schedule-expand {
     margin: 0 0 16px;
-}
-.schedule-overview {
-    padding: 12px;
-}
-.overview-tabs {
-    justify-content: center;
-    margin-bottom: 16px;
-}
-.overview-tabs > button {
-    flex: 1;
-    min-height: 44px;
-    justify-content: center;
-}
-.overview-period {
-    width: 100%;
-    justify-content: space-between;
-    margin-bottom: 16px;
-}
-.overview-period strong {
-    text-align: center;
-    min-width: 0;
-    font-size: 14px;
-}
-.overview-period button {
-    min-width: 44px;
-    min-height: 44px;
-    flex-shrink: 0;
-}
-.schedule-overview .schedule-calendar-grid {
-    min-width: 0;
 }
 .schedule-calendar-scroll {
     overflow-x: auto;
@@ -520,9 +470,6 @@
     border-top: 1px solid #e3e8da;
     border-inline-end: 1px solid #e3e8da;
     min-width: 0;
-}
-.view-week .schedule-calendar-day {
-    min-height: 285px;
 }
 .schedule-calendar-day.today {
     background: #f4f8ec;
@@ -605,105 +552,12 @@
     font-size: 11px;
     padding: 6px;
 }
-.calendar-free-day {
-    display: block;
-    text-align: center;
-    font-size: 12px;
-    color: #a2ad94;
-    padding-top: 50px;
-}
 @media (max-width: 700px) {
     .schedule-expand {
         width: 100%;
     }
-    .calendar-scroll-hint {
-        display: none;
-    }
-    .calendar-tap-hint {
-        display: block;
-    }
     .schedule-calendar-scroll {
         overflow-x: visible;
-    }
-    .schedule-calendar-grid.view-week {
-        min-width: 0;
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .view-week > .schedule-weekday {
-        display: none;
-    }
-    .view-week .schedule-calendar-day {
-        min-height: 0;
-        padding: 12px;
-    }
-    .view-week .calendar-day-name {
-        display: inline;
-        font-weight: 500;
-    }
-    .view-week .calendar-date-button {
-        min-height: 44px;
-        justify-content: flex-start;
-        gap: 10px;
-    }
-    .view-week .calendar-date-button small {
-        margin-inline-start: auto;
-    }
-    .view-week .calendar-lesson {
-        display: grid;
-        grid-template-columns: 78px minmax(0, 1fr);
-        align-items: center;
-        min-height: 48px;
-    }
-    .view-week .calendar-free-day {
-        display: none;
-    }
-    .schedule-overview .schedule-calendar-grid.view-week {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .schedule-overview .view-week .schedule-calendar-day {
-        display: grid;
-        grid-template-columns: 76px minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 8px;
-    }
-    .schedule-overview .view-week .calendar-date-button {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-content: center;
-        text-align: start;
-        padding: 4px 0;
-        gap: 2px 4px;
-        font-size: 12px;
-    }
-    .schedule-overview .view-week .calendar-day-name {
-        grid-column: 1 / -1;
-    }
-    .schedule-overview .view-week .calendar-day-lessons {
-        margin-top: 0;
-        padding: 0;
-    }
-    .schedule-overview .view-week .calendar-lesson {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2px;
-        padding: 6px 8px;
-        line-height: 1.5;
-    }
-    .schedule-overview .view-week .calendar-lesson strong {
-        display: block;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        line-height: 1.5;
-        overflow: hidden;
-    }
-    .schedule-overview .view-week .calendar-more {
-        width: 44px;
-        min-height: 44px;
-        margin: 0;
-        padding: 4px;
-        background: #eef3e5;
-        border-radius: 8px;
-        font-size: 13px;
     }
     .schedule-calendar-grid.view-month {
         min-width: 0;
@@ -734,12 +588,6 @@
     .view-month .calendar-day-lessons,
     .view-month .calendar-more {
         display: none;
-    }
-    .schedule-overview .view-month .schedule-calendar-day {
-        min-height: 52px;
-    }
-    .schedule-overview .view-month .calendar-date-button {
-        min-height: 46px;
     }
     .schedule-check {
         display: flex;

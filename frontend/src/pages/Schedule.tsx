@@ -7,7 +7,6 @@ import {
     ChevronRight,
     CircleX,
     Clock3,
-    Maximize2,
     Pencil,
     Plus,
     Users,
@@ -21,9 +20,8 @@ import { SubjectFields, subjectValues } from '../components/SubjectFields';
 import { Empty, ErrorState, Modal, Spinner } from '../components/UI';
 import { useAttendanceFeedback } from '../context/AttendanceFeedbackContext';
 import { DEFAULT_BILLING_RULES } from '../features/lesson-register/RecordFields';
+import { MonthCalendar } from '../features/schedule/MonthCalendar';
 import { prepareScheduleTarget } from '../features/schedule/prepare-schedule-target';
-import { ScheduleCalendar } from '../features/schedule/ScheduleCalendar';
-import { ScheduleOverview } from '../features/schedule/ScheduleOverview';
 import { ScheduleTargetSetup } from '../features/schedule/ScheduleTargetSetup';
 import { useScheduleTargets } from '../features/schedule/useScheduleTargets';
 import { useAction, useSettings } from '../hooks/useData';
@@ -47,7 +45,7 @@ export function Schedule()
     const [editing, setEditing] = useState<RecordData>();
     const [focused, setFocused] = useState<RecordData>();
     const [planning, setPlanning] = useState(false);
-    const [overview, setOverview] = useState(false);
+    const [weeklyPending, setWeeklyPending] = useState(false);
     const [view, setView] = useState<'day' | 'week' | 'month'>('day');
     const query = useQuery(
         {
@@ -66,7 +64,6 @@ export function Schedule()
             ).toISODate()!,
         );
     const selected = DateTime.fromISO(day);
-    const weekStart = selected.minus({ days: (selected.weekday + 1) % 7 });
     if (planning)
     {
         return (
@@ -83,7 +80,6 @@ export function Schedule()
                         setPlanning(false);
                         setView('day');
                     }}
-                    onEdit={setEditing}
                 />
                 {editing && (
                     <ScheduleForm
@@ -104,16 +100,26 @@ export function Schedule()
                     <h1>{tr('جدول الحصص')}</h1>
                     <p>{tr('سجّل الحضور أو غيّر موعد الحصة من هنا.')}</p>
                 </div>
-                <div className='book-heading-actions'>
-                    <button className='btn primary' onClick={() => setPlanning(true)}>
-                        <Pencil size={18} />
-                        {tr('تعديل الجدول الأسبوعي')}
-                    </button>
-                    <button className='btn secondary' onClick={() => setAdding(true)}>
-                        <Plus size={20} />
-                        {tr('إضافة موعد')}
-                    </button>
-                </div>
+                {view !== 'week' && (
+                    <div className='book-heading-actions'>
+                        <button
+                            className='btn primary'
+                            disabled={weeklyPending}
+                            onClick={() => setPlanning(true)}
+                        >
+                            <Pencil size={18} />
+                            {tr('تعديل الجدول الأسبوعي')}
+                        </button>
+                        <button
+                            className='btn secondary'
+                            disabled={weeklyPending}
+                            onClick={() => setAdding(true)}
+                        >
+                            <Plus size={20} />
+                            {tr('إضافة موعد')}
+                        </button>
+                    </div>
+                )}
             </div>
             <div className='book-tabs schedule-view-tabs' role='tablist' aria-label={tr('طريقة عرض الجدول')}>
                 {(['day', 'week', 'month'] as const).map(item => (
@@ -121,87 +127,82 @@ export function Schedule()
                         key={item}
                         role='tab'
                         aria-selected={view === item}
+                        disabled={weeklyPending && view !== item}
                         onClick={() => setView(item)}
                     >
                         {tr(item === 'day' ? 'يومي' : item === 'week' ? 'أسبوعي' : 'شهري')}
                     </button>
                 ))}
             </div>
-            <button
-                className='btn secondary schedule-expand'
-                aria-haspopup='dialog'
-                aria-expanded={overview}
-                disabled={!selected.isValid}
-                onClick={() => setOverview(true)}
-            >
-                <Maximize2 size={19} />
-                {tr('عرض الجدول كاملًا')}
-            </button>
-            <div className='schedule-day-bar'>
-                <div className='schedule-day-arrows'>
-                    <button
-                        aria-label={tr(
-                            view === 'day'
-                                ? 'اليوم السابق'
-                                : view === 'week'
-                                ? 'الأسبوع السابق'
-                                : 'الشهر السابق',
-                        )}
-                        onClick={() => shift(-1)}
-                    >
-                        <ChevronRight size={20} />
-                    </button>
-                    <strong>
-                        {view === 'month'
-                            ? selected.setLocale(getLocale()).toFormat('LLLL yyyy')
-                            : view === 'week'
-                            ? `${weekStart.setLocale(getLocale()).toFormat('d LLL')} — ${
-                                weekStart.plus({ days: 6 }).setLocale(getLocale()).toFormat('d LLL yyyy')
-                            }`
-                            : selected.setLocale(getLocale()).toFormat(
-                                getLocale().startsWith('ar') ? 'cccc، d LLLL' : 'cccc, d LLLL',
-                            )}
-                    </strong>
-                    <button
-                        aria-label={tr(
-                            view === 'day'
-                                ? 'اليوم التالي'
-                                : view === 'week'
-                                ? 'الأسبوع التالي'
-                                : 'الشهر التالي',
-                        )}
-                        onClick={() => shift(1)}
-                    >
-                        <ChevronLeft size={20} />
-                    </button>
-                </div>
-                <div className='schedule-day-select'>
-                    <button className='btn secondary' onClick={() => setDay(today)}>{tr('اليوم')}</button>
-                    <DatePicker aria-label={tr('اختار يوم')} value={day} onChange={setDay} />
-                </div>
-            </div>
-            {overview && (
-                <ScheduleOverview
-                    day={day}
-                    initialView={view === 'month' ? 'month' : 'week'}
-                    zone={zone}
-                    onClose={() => setOverview(false)}
-                    onLesson={setFocused}
-                    onDay={value =>
-                    {
-                        setDay(value);
-                        setView('day');
-                    }}
-                />
+            {view === 'day' && (
+                <button
+                    className='btn secondary schedule-expand'
+                    disabled={!selected.isValid}
+                    onClick={() => setView('week')}
+                >
+                    <CalendarDays size={19} />
+                    {tr('عرض الأسبوع')}
+                </button>
             )}
-            {query.isPending
+            {view !== 'week' && (
+                <div className='schedule-day-bar'>
+                    <div className='schedule-day-arrows'>
+                        <button
+                            aria-label={tr(
+                                view === 'day' ? 'اليوم السابق' : 'الشهر السابق',
+                            )}
+                            onClick={() => shift(-1)}
+                        >
+                            <ChevronRight size={20} />
+                        </button>
+                        <strong>
+                            {view === 'month'
+                                ? selected.setLocale(getLocale()).toFormat('LLLL yyyy')
+                                : selected.setLocale(getLocale()).toFormat(
+                                    getLocale().startsWith('ar') ? 'cccc، d LLLL' : 'cccc, d LLLL',
+                                )}
+                        </strong>
+                        <button
+                            aria-label={tr(
+                                view === 'day' ? 'اليوم التالي' : 'الشهر التالي',
+                            )}
+                            onClick={() => shift(1)}
+                        >
+                            <ChevronLeft size={20} />
+                        </button>
+                    </div>
+                    <div className='schedule-day-select'>
+                        <button className='btn secondary' onClick={() => setDay(today)}>{tr('اليوم')}</button>
+                        <DatePicker aria-label={tr('اختار يوم')} value={day} onChange={setDay} />
+                    </div>
+                </div>
+            )}
+            {view === 'week'
+                ? (
+                    <WeeklyPlanner
+                        embedded
+                        day={day}
+                        zone={zone}
+                        onPendingChange={setWeeklyPending}
+                        onWeekChange={setDay}
+                        onLesson={setFocused}
+                        onClose={selectedDay =>
+                        {
+                            if (selectedDay)
+                            {
+                                setDay(selectedDay);
+                            }
+                            setView('day');
+                        }}
+                    />
+                )
+                : query.isPending
                 ? <Spinner />
                 : query.error
                 ? <ErrorState error={query.error} retry={query.refetch} />
                 : view !== 'day'
                 ? (
-                    <ScheduleCalendar
-                        view={view}
+                    <MonthCalendar
                         day={day}
                         lessons={lessons}
                         zone={zone}
@@ -322,7 +323,7 @@ export function Schedule()
                         }
                     />
                 )}
-            {legacy.length > 0 && (
+            {legacy.length > 0 && view !== 'week' && (
                 <details className='book-future-bills'>
                     <summary>{tr('مواعيد مسجلة بالنظام السابق')} ({number(legacy.length)})</summary>
                     {legacy.map(s => (

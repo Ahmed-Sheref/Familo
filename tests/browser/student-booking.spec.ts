@@ -28,26 +28,27 @@ test('a newly added student books weekly lessons directly and a group accepts op
     const student = (await (await page.request.get('/api/students')).json()).data[0];
     await page.goto('/schedule');
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
-    const planner = page.locator('.mobile-week-planner');
-    await planner.getByRole('button', { name: /السبت/ }).click();
-    await planner.getByRole('button', { name: 'إضافة موعد', exact: true }).click();
-    dialog = page.getByRole('dialog');
+    const planner = page.locator('.week-agenda');
+    await planner.getByRole('button', { name: 'إضافة موعد يوم السبت', exact: true }).click();
+    dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(`student:${student._id}`);
     await expect(dialog.getByRole('region', { name: 'تجهيز سجل الحصص', exact: true })).toBeVisible();
     await expect(dialog.getByLabel('المادة', { exact: true })).not.toHaveAttribute('required');
     await dialog.getByLabel('الدفع بعد كام حصة؟', { exact: true }).fill('3');
     await dialog.getByLabel('مبلغ الدورة بالريال', { exact: true }).fill('150');
     await dialog.getByRole('checkbox', { name: 'الاثنين', exact: true }).check();
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للمخطط', exact: true }).click();
+    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
     await expect(dialog).toBeHidden();
     await page.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('2');
     let saving = page.waitForResponse(response =>
         response.url().endsWith('/api/weekly-planner') && response.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: 'حفظ الجدول', exact: true }).click();
+    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
     expect((await saving).status()).toBe(201);
     expect((await (await saving).json()).data).toHaveLength(4);
     expect((await (await page.request.get('/api/students')).json()).meta.total).toBe(1);
+    await expect(page.locator('.week-entry.is-draft')).toHaveCount(0);
+    await page.getByRole('button', { name: 'العودة للجدول اليومي', exact: true }).click();
     await page.getByRole('button', { name: 'تسجيل الحضور', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'تأكيد الحضور وحساب الحصة', exact: true })
         .click();
@@ -75,20 +76,19 @@ test('a newly added student books weekly lessons directly and a group accepts op
     expect(group.subjects).toEqual(['رياضيات', 'علوم']);
     await page.goto('/schedule');
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
-    await planner.getByRole('button', { name: /الأربعاء/ }).click();
-    await planner.getByRole('button', { name: 'إضافة موعد', exact: true }).click();
-    dialog = page.getByRole('dialog');
+    await planner.getByRole('button', { name: 'إضافة موعد يوم الأربعاء', exact: true }).click();
+    dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(group._id);
     await expect(dialog.getByRole('checkbox', { name: 'طالب جديد', exact: true })).toBeVisible();
     await dialog.getByRole('checkbox', { name: 'طالب جديد', exact: true }).check();
     await dialog.getByLabel('مبلغ الدورة بالريال', { exact: true }).fill('200');
-    await dialog.getByRole('button', { name: 'إضافة المواعيد للمخطط', exact: true }).click();
+    await dialog.getByRole('button', { name: 'إضافة المواعيد للأسبوع', exact: true }).click();
     await expect(dialog).toBeHidden();
     await page.getByLabel('عدد أسابيع الجدول', { exact: true }).selectOption('1');
     saving = page.waitForResponse(response =>
         response.url().endsWith('/api/weekly-planner') && response.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: 'حفظ الجدول', exact: true }).click();
+    await page.getByRole('button', { name: /^حفظ المواعيد \(/ }).click();
     expect((await saving).status()).toBe(201);
     const saved = (await (await saving).json()).data;
     expect(saved[0].subjects).toEqual(['رياضيات', 'علوم']);

@@ -6,15 +6,15 @@ The current teacher workflow is **notebook → mark attendance → complete a le
 
 Visual evidence: `test-results/familo-notebooks-demo-desktop.png`, `familo-notebook-demo-desktop.png`, `familo-notebook-demo-mobile.png` and `familo-notebook-demo-mobile-en.png`. Full browser tests use a separate temporary Mongo replica set and do not change real workspaces.
 
-| Check                                                     | Result                                                                                                                                                  |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript checks / production builds for both workspaces | Passed                                                                                                                                                  |
-| REST + MongoDB integration and origin-policy suite        | 88 passed                                                                                                                                               |
-| Browser workflow                                          | 20 passed, including home-first landing, weekly multi-day booking, noon/midnight conversion, attendance, embedded authentication and student collection |
-| Desktop and 390px mobile visual review                    | Passed                                                                                                                                                  |
-| npm dependency audit after upgrades                       | 0 known vulnerabilities                                                                                                                                 |
-| Docker image builds and Compose startup                   | Not run: Docker is not installed on this host                                                                                                           |
-| Docker-free local database startup                        | Passed: transactions, occupied-port handling, and data retained across restart                                                                          |
+| Check                                                     | Result                                                                                                                                         |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript checks / production builds for both workspaces | Passed                                                                                                                                         |
+| REST + MongoDB integration and origin-policy suite        | 88 passed                                                                                                                                      |
+| Browser workflow                                          | 24 passed, including inline weekly booking, repeat-week conflicts, lost-response retry, midnight conversion, attendance and student collection |
+| Desktop and 390px mobile visual review                    | Passed                                                                                                                                         |
+| npm dependency audit after upgrades                       | 0 known vulnerabilities                                                                                                                        |
+| Docker image builds and Compose startup                   | Not run: Docker is not installed on this host                                                                                                  |
+| Docker-free local database startup                        | Passed: transactions, occupied-port handling, and data retained across restart                                                                 |
 
 The integration suite covers the requested subscription, attendance, absence, makeup, group, renewal, partial-payment, cancellation, idempotency and unlimited-term cases. Additional checks cover write concurrency, insufficient-credit rollback/confirmation, reversals, completed-makeup reconciliation, carryover, invoice allocation atomicity, owner isolation, authentication, CSRF origin checks, CSV formula protection, expired group eligibility, and Cairo daylight-saving recurrences.
 
@@ -70,7 +70,7 @@ Azure runs the API as `familo-api` under PM2, listening on loopback port 4001. N
 
 Production browser verification passed registration, secure HTTP-only Strict cookies, session reload, group/student creation, attendance and cycle counters, a receipt and paid invoice, report rendering on desktop/mobile, backup export/preview/disk storage, fresh mobile login, logout and rejection of a foreign Origin. The temporary deployment-check owner, its 24 business records and its own backup directory were removed; the real account was preserved.
 
-Mobile timetable editing now selects a weekday and shows its lessons in a list, with a full-screen booking form and multi-day recurrence. An isolated browser test covers 390px and 320px widths, compact Gregorian/Hijri dates, draft removal, six saved sessions across two weeks, editing saved lessons, Arabic/English, and no horizontal page overflow.
+Mobile timetable editing uses the same seven-day agenda as weekly viewing. The booking form opens within a day and keeps existing appointments visible. Isolated browser coverage includes 390px and 320px widths, compact Gregorian/Hijri dates, draft removal, six saved sessions across two weeks, inline editing, Arabic/English, and no horizontal page overflow.
 
 ## Complete mobile review and direct student booking
 
@@ -78,8 +78,8 @@ Mobile navigation labels have independent centered rows beneath their icons. Gen
 
 A real UI test creates a student from Students, books four individual sessions over two weeks without a duplicate student or mandatory subject, and records one attendance credit. It also creates a group with a name alone, edits it to two subjects, adds the existing student from the booking form, and saves the schedule without starting a paid cycle. Integration tests cover unlimited capacity, retaining explicit capacity limits, and inheritance of group subjects.
 
-## Mobile timetable overview
+## One weekly workspace for viewing and editing
 
-The timetable now has an expanded view that fills the phone screen. It shows the week as seven compact daily rows, or the entire month as seven fitted columns with lesson counts. Teachers can move between periods, tap a day for its full list, or open a lesson's existing attendance and editing controls. Weekly rows show the first lesson and a button for the remaining lessons. The regular mobile week and month views also fit the screen without horizontal dragging.
+Weekly viewing and editing share `WeekAgenda`. Each day displays all existing appointments and an inline add button. A teacher chooses the group/student once, selects several weekdays, and sets a different 12-hour time for each day. The form shows existing bookings, matching free-time suggestions and specific conflicts, including later repeat weeks and lessons spanning midnight. Drafts appear in their days, can be edited or removed, and save through one fixed mobile action bar. Recurrence defaults to the current week. Individual or following-series edits keep their attendance and revision protections.
 
-Five browser checks passed: the new full-screen overview at 390px and 320px, Arabic/English, period navigation, day and lesson selection; existing scheduling, attendance and recurring edits; and the two layout audits across 17 routes and three widths. Visual evidence: `test-results/familo-overview-week-mobile.png`, `familo-overview-month-mobile.png`, `familo-overview-month-mobile-en.png` and `familo-overview-week-mobile-en.png`. These checks use the isolated test database.
+The complete 24-test browser run passed. The new workspace scenarios verify three different weekday times, existing-booking visibility, later-week conflict correction, six records saved once, inline series editing, unsaved-work protection and retrying after a committed save loses its response without creating duplicate lessons. The fitted monthly view opens a day's lessons directly; the week shortcut opens the same workspace. Visual evidence includes `test-results/familo-inline-week-add-mobile.png`, `familo-inline-week-drafts-mobile.png`, `familo-inline-week-mobile-en.png`, `familo-month-fitted-mobile.png` and `familo-month-fitted-mobile-en.png`. These checks use the isolated test database.

@@ -19,6 +19,7 @@ import './home.css';
 import './feedback.css';
 import './reports.css';
 import './mobile.css';
+import './weekly-workspace.css';
 const client = new QueryClient(
     {
         defaultOptions:

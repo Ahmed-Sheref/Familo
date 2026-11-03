@@ -62,12 +62,21 @@ frontend/src/
 ├── pages/
 │   ├── Home.tsx                        الرئيسية
 │   ├── Schedule.tsx                    جدول الحصص
+│   ├── WeeklyPlanner.tsx               إدارة الأسبوع والحفظ المجمع
 │   ├── LessonRegister.tsx              قائمة المجموعات والطلاب الفردي
 │   ├── LearningRecordDetails.tsx       حصص وحضور المجموعة أو الطالب
 │   ├── Revenue.tsx                     حسابات الطلاب والإيرادات
 │   ├── Reports.tsx                     صفحة التقارير
 │   └── Settings.tsx                    الإعدادات
 ├── features/
+│   ├── schedule/
+│   │   ├── WeekAgenda.tsx              عرض الأيام والمواعيد المحفوظة والمقترحة
+│   │   ├── WeeklyBookingForm.tsx       إضافة وتعديل المواعيد داخل اليوم
+│   │   ├── MonthCalendar.tsx           نظرة شهرية وفتح حصص اليوم
+│   │   ├── planner-availability.ts     التعارضات والأوقات المقترحة
+│   │   ├── planner-types.ts            أنواع المواعيد وحالة التعديل
+│   │   ├── prepare-schedule-target.ts  تجهيز سجل الطالب أو المجموعة
+│   │   └── useScheduleTargets.ts       المجموعات والطلاب المتاحون للحجز
 │   ├── lesson-register/
 │   │   ├── CreateLearningRecordForm.tsx
 │   │   ├── AddStudentToRecordForm.tsx

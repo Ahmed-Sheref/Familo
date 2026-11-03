@@ -1,164 +1,233 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { DatePicker } from '../components/DatePicker';
-import { SubjectFields, subjectValues } from '../components/SubjectFields';
-import { TimePicker } from '../components/TimePicker';
 import { ErrorState, Modal, Spinner } from '../components/UI';
-import { DEFAULT_BILLING_RULES } from '../features/lesson-register/RecordFields';
-import { MobileWeekPlanner } from '../features/schedule/MobileWeekPlanner';
-import type { PlannerSlot } from '../features/schedule/planner-types';
-import { prepareScheduleTarget } from '../features/schedule/prepare-schedule-target';
-import { ScheduleTargetSetup } from '../features/schedule/ScheduleTargetSetup';
+import { useToast } from '../context/ToastContext';
+import { findSlotConflict, occupiedTimes, slotStart } from '../features/schedule/planner-availability';
+import type { PlannerEditor, PlannerSlot } from '../features/schedule/planner-types';
 import { useScheduleTargets } from '../features/schedule/useScheduleTargets';
-import { useAction } from '../hooks/useData';
+import { WeekAgenda } from '../features/schedule/WeekAgenda';
+import { WeeklyBookingForm } from '../features/schedule/WeeklyBookingForm';
 import { useLanguage } from '../hooks/useLanguage';
 import { getLocale, t as tr } from '../i18n/translations';
 import { allRecords, send } from '../services/api';
 import type { RecordData } from '../types/app-types';
-import { number, time } from '../utils/format';
+import { number } from '../utils/format';
+
+interface WeeklyPlannerProps
+{
+    day: string;
+    zone: string;
+    onClose: (selectedDay?: string) => void;
+    onLesson?: (lesson: RecordData) => void;
+    embedded?: boolean;
+    onPendingChange?: (pending: boolean) => void;
+    onWeekChange?: (day: string) => void;
+}
 
 export function WeeklyPlanner(
-    { day, zone, onClose, onEdit }: {
-        day: string;
-        zone: string;
-        onClose: (savedWeek?: string) => void;
-        onEdit: (lesson: RecordData) => void;
-    },
+    { day, zone, onClose, onLesson, embedded = false, onPendingChange, onWeekChange }: WeeklyPlannerProps,
 )
 {
     useLanguage();
-    const [start, setStart] = useState(() => weekStart(day));
+    const [start, setStart] = useState(() =>
+    {
+        const selected = DateTime.fromISO(day, { zone });
+        return selected.minus({ days: (selected.weekday + 1) % 7 }).toISODate()!;
+    });
     const [drafts, setDrafts] = useState<PlannerSlot[]>([]);
-    const [picking, setPicking] = useState<{ weekday: number; time: string; }>();
-    const [weeks, setWeeks] = useState(4);
-    const [showAllHours, setShowAllHours] = useState(false);
+    const [editor, setEditor] = useState<PlannerEditor>();
+    const [weeks, setWeeks] = useState(1);
     const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
-    const action = useAction();
+    const [saving, setSaving] = useState(false);
+    const [editingBusy, setEditingBusy] = useState(false);
+    const [leave, setLeave] = useState<'back' | 'discard'>();
+    const [saveError, setSaveError] = useState('');
     const books = useScheduleTargets();
+    const client = useQueryClient();
+    const toast = useToast();
     const first = DateTime.fromISO(start, { zone });
+    const pending = drafts.length > 0 || !!editor;
+    const busy = saving || editingBusy;
     const lessons = useQuery(
         {
-            queryKey: ['weekly-planner', start, zone],
+            queryKey: ['weekly-planner', start, zone, weeks],
             queryFn: () =>
                 allRecords('/sessions',
                 {
-                    from: first.toUTC().toISO(),
-                    to: first.plus({ days: 6 }).endOf('day').toUTC().toISO(),
+                    // Include overnight lessons from the preceding day and every repeat week.
+                    from: first.minus({ days: 1 }).toUTC().toISO(),
+                    to: first.plus({ weeks, days: 1 }).toUTC().toISO(),
                 }),
+            placeholderData: keepPreviousData,
+            refetchInterval: 30000,
         },
     );
-    const available = books.targets;
-    const fromHour = showAllHours ? 0 : 8;
-    const toHour = showAllHours ? 24 : 23;
-    const rows = Array.from({ length: (toHour - fromHour) * 2 }, (_, i) => fromHour * 60 + i * 30);
-    const height = rows.length * 40;
-    const busyLessons = (lessons.data ?? []).filter(s => ['scheduled', 'completed'].includes(s.status));
-    const position = (minute: number) => (minute - fromHour * 60) / 30 * 40;
+    useEffect(() =>
+    {
+        onPendingChange?.(pending);
+        const beforeUnload = (event: BeforeUnloadEvent) =>
+        {
+            if (pending)
+            {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', beforeUnload);
+        return () =>
+        {
+            window.removeEventListener('beforeunload', beforeUnload);
+            onPendingChange?.(false);
+        };
+    }, [pending, onPendingChange]);
+
+    const changeDrafts = (next: PlannerSlot[]) =>
+    {
+        setDrafts(next);
+        setRequestKey(crypto.randomUUID());
+        setSaveError('');
+    };
+    const commit = async (slots: PlannerSlot[], scope: string) =>
+    {
+        if (editor?.lesson)
+        {
+            const lesson = editor.lesson;
+            const slot = slots[0];
+            await send(`/notebook-schedule/${lesson._id}`, 'PATCH',
+            {
+                kind: slot.kind,
+                book: slot.book,
+                startsAt: slotStart(first, slot).toISO(),
+                duration: slot.duration,
+                subjects: slot.subjects,
+                expectedRevision: lesson.revision ?? 0,
+                scope,
+                notes: lesson.notes ?? '',
+            });
+            await client.invalidateQueries({ predicate: query => query.queryKey[0] !== 'auth' });
+            toast(tr('تم حفظ التعديل'));
+        }
+        else
+        {
+            const next = [...drafts.filter((_, index) => index !== editor?.draftIndex), ...slots];
+            if (next.length > 42 || next.length * weeks > 520)
+            {
+                throw new Error(tr('قلل عدد أسابيع التكرار أو عدد المواعيد'));
+            }
+            changeDrafts(next);
+        }
+        setEditor(undefined);
+    };
     const save = async () =>
     {
-        if (
-            await action.run(
-                () => send('/weekly-planner', 'POST', { startsOn: start, weeks, requestKey, slots: drafts }),
-                tr('تم حفظ الجدول الأسبوعي'),
-            )
-        )
+        if (!drafts.length || busy || editor || lessons.isFetching || lessons.error)
         {
+            return;
+        }
+        setSaving(true);
+        setSaveError('');
+        try
+        {
+            for (const [index, slot] of drafts.entries())
+            {
+                const occupied = occupiedTimes(
+                    first,
+                    weeks,
+                    (lessons.data ?? []).filter(lesson => lesson.scheduleBatch !== requestKey),
+                    drafts.filter((_, i) => i !== index),
+                    books.targets,
+                );
+                if (findSlotConflict(first, weeks, slot, occupied))
+                {
+                    setEditor({ weekday: slot.weekday, time: slot.time, draftIndex: index });
+                    throw new Error(tr('يوجد تعارض في المواعيد. غيّر الموعد المتداخل ثم احفظ مرة أخرى.'));
+                }
+            }
+            await send('/weekly-planner', 'POST', { startsOn: start, weeks, requestKey, slots: drafts });
             setDrafts([]);
             setRequestKey(crypto.randomUUID());
-            onClose(start);
+            await client.invalidateQueries({ predicate: query => query.queryKey[0] !== 'auth' });
+            toast(tr('تم حفظ الجدول الأسبوعي'));
+        }
+        catch (reason)
+        {
+            setSaveError((reason as Error).message);
+            void lessons.refetch();
+        }
+        finally
+        {
+            setSaving(false);
         }
     };
-    const add = (slots: PlannerSlot[]) =>
+    const existing = lessons.data ?? [];
+    const changeWeek = (value: string) =>
     {
-        const next = [...drafts];
-        for (const slot of slots)
-        {
-            const minute = minuteOf(slot.time);
-            const conflict = next.some(s =>
-                s.weekday === slot.weekday && minuteOf(s.time) < minute + slot.duration
-                && minuteOf(s.time) + s.duration > minute
-            )
-                || busyLessons.some(s =>
-                {
-                    const starts = DateTime.fromISO(s.startsAt).setZone(zone);
-                    const ends = DateTime.fromISO(s.endsAt).setZone(zone);
-                    const at = first.plus({ days: slot.weekday }).set(
-                        { hour: Math.floor(minute / 60), minute: minute % 60 },
-                    );
-                    return starts < at.plus({ minutes: slot.duration }) && ends > at;
-                });
-            if (conflict)
-            {
-                throw new Error(tr('يوجد تعارض في المواعيد. غيّر الموعد المتداخل ثم احفظ مرة أخرى.'));
-            }
-            next.push(slot);
-        }
-        setDrafts(next);
-        setPicking(undefined);
+        setStart(value);
+        onWeekChange?.(value);
+    };
+    const editLesson = (lesson: RecordData) =>
+    {
+        const at = DateTime.fromISO(lesson.startsAt).setZone(zone);
+        setEditor({ weekday: (at.weekday + 1) % 7, time: at.toFormat('HH:mm'), lesson });
     };
     return (
-        <section className='weekly-planner'>
-            <div className='book-page-heading'>
-                <div>
-                    <h1>{tr('تعديل الجدول الأسبوعي')}</h1>
-                    <p className='planner-desktop-copy'>
-                        {tr('اضغط على خانة فارغة، واختار المجموعة أو الطالب وأيام الحصص.')}
-                    </p>
-                    <p className='planner-mobile-copy'>{tr('اختار يومًا، وأضف موعد المجموعة أو الطالب.')}</p>
+        <section className={`weekly-planner weekly-workspace${drafts.length ? ' has-drafts' : ''}`}>
+            {!embedded && (
+                <div className='book-page-heading'>
+                    <div>
+                        <h1>{tr('تعديل الجدول الأسبوعي')}</h1>
+                        <p>{tr('مواعيدك قدامك. أضف أو عدّل من نفس الأسبوع.')}</p>
+                    </div>
+                    <button
+                        className='btn secondary'
+                        disabled={busy}
+                        onClick={() => pending ? setLeave('back') : onClose(start)}
+                    >
+                        <X size={18} />
+                        {tr('العودة للجدول اليومي')}
+                    </button>
                 </div>
-                <button className='btn secondary' disabled={action.busy} onClick={() => onClose()}>
-                    <X size={18} />
-                    {tr('العودة للجدول اليومي')}
-                </button>
-            </div>
-            <div className='planner-controls'>
+            )}
+            <div className='week-toolbar'>
                 <div className='schedule-day-arrows'>
                     <button
-                        disabled={drafts.length > 0}
+                        disabled={pending || busy}
                         aria-label={tr('الأسبوع السابق')}
-                        onClick={() => setStart(first.minus({ weeks: 1 }).toISODate()!)}
+                        onClick={() => changeWeek(first.minus({ weeks: 1 }).toISODate()!)}
                     >
-                        <ChevronRight size={18} />
+                        <ChevronRight size={19} />
                     </button>
                     <strong>
                         {first.setLocale(getLocale()).toFormat('d LLL')} —{' '}
                         {first.plus({ days: 6 }).setLocale(getLocale()).toFormat('d LLL yyyy')}
                     </strong>
                     <button
-                        disabled={drafts.length > 0}
+                        disabled={pending || busy}
                         aria-label={tr('الأسبوع التالي')}
-                        onClick={() => setStart(first.plus({ weeks: 1 }).toISODate()!)}
+                        onClick={() => changeWeek(first.plus({ weeks: 1 }).toISODate()!)}
                     >
-                        <ChevronLeft size={18} />
+                        <ChevronLeft size={19} />
                     </button>
                 </div>
-                {!drafts.length && (
+                <fieldset className='week-start-picker' disabled={pending || busy}>
                     <DatePicker
                         aria-label={tr('اختار أسبوع البدء')}
                         value={start}
                         onChange={value =>
                         {
-                            if (DateTime.fromISO(value).isValid)
+                            const selected = DateTime.fromISO(value, { zone });
+                            if (selected.isValid)
                             {
-                                setStart(weekStart(value));
+                                changeWeek(selected.minus({ days: (selected.weekday + 1) % 7 }).toISODate()!);
                             }
                         }}
                     />
-                )}
-                <label className='planner-hours'>
-                    <input
-                        type='checkbox'
-                        checked={showAllHours}
-                        onChange={e => setShowAllHours(e.target.checked)}
-                    />
-                    {tr('عرض كل ساعات اليوم')}
-                </label>
+                </fieldset>
             </div>
-            <p className='planner-instructions'>
-                {tr('الخانات الخضراء مواعيد محفوظة، والمتقطعة مواعيد جديدة لم تُحفظ بعد.')}
-            </p>
             {books.error || lessons.error
                 ? (
                     <ErrorState
@@ -170,429 +239,136 @@ export function WeeklyPlanner(
                         }}
                     />
                 )
-                : books.isPending || lessons.isPending
-                ? <Spinner />
-                : (
-                    <>
-                        <MobileWeekPlanner
-                            first={first}
-                            initialDay={day}
-                            lessons={busyLessons}
-                            drafts={drafts}
-                            books={available}
-                            zone={zone}
-                            onPick={setPicking}
-                            onEdit={onEdit}
-                            onRemove={index => setDrafts(drafts.filter((_, i) => i !== index))}
-                        />
-                        <div
-                            className='planner-scroll'
-                            tabIndex={0}
-                            aria-label={tr('شبكة أيام الأسبوع وساعاته')}
+                : null}
+            {books.isPending || lessons.isPending ? <Spinner /> : (
+                <>
+                    {!books.targets.length && (
+                        <p className='week-no-targets'>
+                            <Link to='/students'>{tr('أضف مجموعة أو طالبًا أولًا')}</Link>
+                        </p>
+                    )}
+                    <WeekAgenda
+                        first={first}
+                        zone={zone}
+                        lessons={existing}
+                        drafts={drafts}
+                        books={books.targets}
+                        disabled={busy || !!editor || !!lessons.error || !!books.error}
+                        onLesson={lesson =>
+                        {
+                            if (onLesson)
+                            {
+                                onLesson(lesson);
+                            }
+                            else if (lesson.notebook && lesson.status === 'scheduled')
+                            {
+                                editLesson(lesson);
+                            }
+                            else
+                            {
+                                onClose(DateTime.fromISO(lesson.startsAt).setZone(zone).toISODate()!);
+                            }
+                        }}
+                        onEditLesson={editLesson}
+                        onAdd={weekday => setEditor({ weekday, time: '16:00' })}
+                        onEditDraft={index =>
+                        {
+                            const slot = drafts[index];
+                            setEditor({ weekday: slot.weekday, time: slot.time, draftIndex: index });
+                        }}
+                        onRemoveDraft={index => changeDrafts(drafts.filter((_, i) => i !== index))}
+                        editorDay={editor?.weekday}
+                        editor={editor && (
+                            <WeeklyBookingForm
+                                key={`${editor.weekday}:${editor.draftIndex ?? editor.lesson?._id ?? 'new'}`}
+                                initial={editor}
+                                first={first}
+                                weeks={weeks}
+                                books={books.targets}
+                                lessons={existing}
+                                drafts={drafts}
+                                checking={lessons.isFetching || !!lessons.error}
+                                onCancel={() => setEditor(undefined)}
+                                onCommit={commit}
+                                onBusy={setEditingBusy}
+                            />
+                        )}
+                    />
+                </>
+            )}
+            {drafts.length > 0 && (
+                <div className='week-save-bar' aria-label={tr('حفظ المواعيد الجديدة')}>
+                    {saveError && <p className='inline-error' role='alert'>{saveError}</p>}
+                    <label>
+                        <span>{tr('تكرار المواعيد')}</span>
+                        <select
+                            aria-label={tr('عدد أسابيع الجدول')}
+                            value={weeks}
+                            disabled={busy}
+                            onChange={event =>
+                            {
+                                setWeeks(Number(event.target.value));
+                                setRequestKey(crypto.randomUUID());
+                                setSaveError('');
+                            }}
                         >
-                            <div className='planner-grid'>
-                                <div className='planner-time-column'>
-                                    <div className='planner-grid-header'>{tr('الوقت')}</div>
-                                    <div style={{ height }}>
-                                        {rows.map(minute => (
-                                            <div key={minute} className='planner-time-label'>
-                                                {time(
-                                                    first.set(
-                                                        {
-                                                            hour: Math.floor(minute / 60),
-                                                            minute: minute % 60,
-                                                        },
-                                                    ).toISO()!,
-                                                    zone,
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                                {Array.from({ length: 7 }, (_, weekday) =>
-                                {
-                                    const date = first.plus({ days: weekday });
-                                    const existing = busyLessons.filter(s =>
-                                        DateTime.fromISO(s.startsAt).setZone(zone).toISODate()
-                                            === date.toISODate()
-                                    );
-                                    return (
-                                        <div className='planner-day' key={weekday}>
-                                            <div className='planner-grid-header'>
-                                                <strong>
-                                                    {date.setLocale(getLocale()).toFormat('cccc')}
-                                                </strong>
-                                                <small>{date.setLocale(getLocale()).toFormat('d LLL')}</small>
-                                            </div>
-                                            <div className='planner-day-body' style={{ height }}>
-                                                {rows.map(minute => (
-                                                    <button
-                                                        type='button'
-                                                        className='planner-empty-slot'
-                                                        data-testid={`planner-slot-${weekday}-${minute}`}
-                                                        key={minute}
-                                                        style={{ top: position(minute) }}
-                                                        aria-label={tr('حجز {0} الساعة {1}',
-                                                        {
-                                                            0: date.setLocale(getLocale()).toFormat('cccc'),
-                                                            1: time(
-                                                                date.set(
-                                                                    {
-                                                                        hour: Math.floor(minute / 60),
-                                                                        minute: minute % 60,
-                                                                    },
-                                                                ).toISO()!,
-                                                                zone,
-                                                            ),
-                                                        })}
-                                                        onClick={() =>
-                                                            setPicking(
-                                                                {
-                                                                    weekday,
-                                                                    time: `${
-                                                                        String(Math.floor(minute / 60))
-                                                                            .padStart(
-                                                                                2,
-                                                                                '0',
-                                                                            )
-                                                                    }:${
-                                                                        String(minute % 60).padStart(2, '0')
-                                                                    }`,
-                                                                },
-                                                            )}
-                                                    >
-                                                        <Plus size={13} />
-                                                    </button>
-                                                ))}
-                                                {existing.map(lesson =>
-                                                {
-                                                    const at = DateTime.fromISO(lesson.startsAt).setZone(
-                                                        zone,
-                                                    );
-                                                    const minute = at.hour * 60 + at.minute;
-                                                    if (minute < fromHour * 60 || minute >= toHour * 60)
-                                                    {
-                                                        return null;
-                                                    }
-                                                    const duration = (new Date(lesson.endsAt).getTime()
-                                                        - new Date(lesson.startsAt).getTime()) / 60000;
-                                                    return (
-                                                        <button
-                                                            type='button'
-                                                            className={`planner-booking ${lesson.status}`}
-                                                            key={lesson._id}
-                                                            style={
-                                                            {
-                                                                top: position(minute) + 2,
-                                                                height: Math.min(
-                                                                    height - position(minute) - 4,
-                                                                    Math.max(36, duration / 30 * 40 - 4),
-                                                                ),
-                                                            }}
-                                                            disabled={!lesson.notebook
-                                                                || lesson.status !== 'scheduled'}
-                                                            onClick={() => onEdit(lesson)}
-                                                        >
-                                                            <span>
-                                                                {time(lesson.startsAt, zone)}
-                                                                {lesson.status === 'scheduled'
-                                                                    && lesson.notebook
-                                                                    && <Pencil size={12} />}
-                                                            </span>
-                                                            <strong>
-                                                                {lesson.group?.name
-                                                                    ?? lesson.student?.fullName
-                                                                    ?? lesson.title}
-                                                            </strong>
-                                                            {lesson.status === 'completed' && (
-                                                                <small>{tr('تم تسجيل الحضور')}</small>
-                                                            )}
-                                                        </button>
-                                                    );
-                                                })}
-                                                {drafts.map((slot, index) =>
-                                                {
-                                                    const minute = minuteOf(slot.time);
-                                                    if (
-                                                        slot.weekday !== weekday || minute < fromHour * 60
-                                                        || minute >= toHour * 60
-                                                    )
-                                                    {
-                                                        return null;
-                                                    }
-                                                    return (
-                                                        <div
-                                                            className='planner-booking is-draft'
-                                                            key={index}
-                                                            style={
-                                                            {
-                                                                top: position(minute) + 2,
-                                                                height: Math.min(
-                                                                    height - position(minute) - 4,
-                                                                    Math.max(36, slot.duration / 30 * 40 - 4),
-                                                                ),
-                                                            }}
-                                                        >
-                                                            <span>
-                                                                {time(
-                                                                    date.set(
-                                                                        {
-                                                                            hour: Math.floor(minute / 60),
-                                                                            minute: minute % 60,
-                                                                        },
-                                                                    ).toISO()!,
-                                                                    zone,
-                                                                )}
-                                                                <button
-                                                                    aria-label={tr('إزالة الموعد المقترح')}
-                                                                    onClick={() =>
-                                                                        setDrafts(
-                                                                            drafts.filter((_, i) =>
-                                                                                i !== index
-                                                                            ),
-                                                                        )}
-                                                                >
-                                                                    <X size={13} />
-                                                                </button>
-                                                            </span>
-                                                            <strong>
-                                                                {available.find(b => b._id === slot.book)
-                                                                    ?.name}
-                                                            </strong>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </>
-                )}
-            <div className='planner-save-bar'>
-                <div>
-                    <strong>{tr('{0} مواعيد جديدة في الأسبوع', { 0: number(drafts.length) })}</strong>
-                    <small>{tr('إضافة الموعد لا تحسب حصة. الحصة تتحسب بعد تأكيد الحضور فقط.')}</small>
-                </div>
-                <label>
-                    {tr('تكرار لمدة')}
-                    <select
-                        aria-label={tr('عدد أسابيع الجدول')}
-                        value={weeks}
-                        onChange={e => setWeeks(Number(e.target.value))}
-                    >
-                        {[1, 2, 4, 8, 12, 16, 26].map(n => (
-                            <option key={n} value={n}>{tr('{0} أسابيع', { 0: number(n) })}</option>
-                        ))}
-                    </select>
-                </label>
-                <button className='btn primary' disabled={!drafts.length || action.busy} onClick={save}>
-                    <Check size={18} />
-                    {tr('حفظ الجدول')}
-                </button>
-                {drafts.length > 0 && (
+                            {[1, 2, 4, 8, 12, 16, 26].map(value => (
+                                <option key={value} value={value}>
+                                    {value === 1
+                                        ? tr('هذا الأسبوع فقط')
+                                        : tr('{0} أسابيع', { 0: number(value) })}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                     <button
-                        className='planner-discard'
-                        disabled={action.busy}
-                        onClick={() => setDrafts([])}
+                        type='button'
+                        className='btn primary'
+                        disabled={busy || !!editor || lessons.isFetching || !!lessons.error
+                            || drafts.length * weeks > 520}
+                        onClick={save}
+                    >
+                        <Check size={18} />
+                        {tr('حفظ المواعيد ({0})', { 0: number(drafts.length * weeks) })}
+                    </button>
+                    <button
+                        type='button'
+                        className='week-discard'
+                        disabled={busy}
+                        onClick={() => setLeave('discard')}
                     >
                         <Trash2 size={17} />
                         {tr('مسح المقترحات')}
                     </button>
-                )}
-            </div>
-            {picking && (
-                <SlotPicker
-                    initial={picking}
-                    books={available}
-                    first={first}
-                    onClose={() => setPicking(undefined)}
-                    onAdd={add}
-                />
+                </div>
+            )}
+            {leave && (
+                <Modal title={tr('فيه مواعيد لم تُحفظ')} onClose={() => setLeave(undefined)}>
+                    <div className='book-form'>
+                        <p>{tr('تقدر تكمل ترتيب الأسبوع أو تتجاهل التغييرات.')}</p>
+                        <div className='book-form-actions'>
+                            <button className='btn primary' onClick={() => setLeave(undefined)}>
+                                {tr('أكمل الترتيب')}
+                            </button>
+                            <button
+                                className='btn secondary'
+                                onClick={() =>
+                                {
+                                    changeDrafts([]);
+                                    setEditor(undefined);
+                                    setLeave(undefined);
+                                    if (leave === 'back')
+                                    {
+                                        onClose(start);
+                                    }
+                                }}
+                            >
+                                {tr('تجاهل التغييرات')}
+                            </button>
+                        </div>
+                    </div>
+                </Modal>
             )}
         </section>
-    );
-}
-function weekStart(day: string)
-{
-    const value = DateTime.fromISO(day);
-    return value.minus({ days: (value.weekday + 1) % 7 }).toISODate()!;
-}
-function minuteOf(value: string)
-{
-    const [hour, minute] = value.split(':').map(Number);
-    return hour * 60 + minute;
-}
-
-function SlotPicker(
-    { initial, books, first, onClose, onAdd }: {
-        initial: { weekday: number; time: string; };
-        books: RecordData[];
-        first: DateTime;
-        onClose: () => void;
-        onAdd: (slots: PlannerSlot[]) => void;
-    },
-)
-{
-    const [book, setBook] = useState('');
-    const [subjects, setSubjects] = useState<string[]>(['']);
-    const [at, setAt] = useState(initial.time);
-    const [duration, setDuration] = useState(60);
-    const [days, setDays] = useState([initial.weekday]);
-    const [error, setError] = useState('');
-    const [rules, setRules] = useState<RecordData>(DEFAULT_BILLING_RULES);
-    const [students, setStudents] = useState<string[]>([]);
-    const [requestKey] = useState(() => crypto.randomUUID());
-    const [busy, setBusy] = useState(false);
-    const client = useQueryClient();
-    const selected = books.find(item => item._id === book);
-    return (
-        <Modal title={tr('مواعيد المجموعة أو الطالب')} onClose={onClose} fullScreenOnMobile>
-            <form
-                className='book-form'
-                onSubmit={async e =>
-                {
-                    e.preventDefault();
-                    if (!selected)
-                    {
-                        return;
-                    }
-                    try
-                    {
-                        setBusy(true);
-                        const prepared = await prepareScheduleTarget(
-                            selected,
-                            subjectValues(subjects),
-                            rules,
-                            students,
-                            requestKey,
-                        );
-                        void client.invalidateQueries({ predicate: query => query.queryKey[0] !== 'auth' });
-                        onAdd(
-                            [...days].sort((a, b) => a - b).map(weekday => (
-                                {
-                                    kind: prepared.kind,
-                                    book: prepared._id,
-                                    weekday,
-                                    time: at,
-                                    duration,
-                                    subjects: subjectValues(subjects),
-                                }
-                            )),
-                        );
-                    }
-                    catch (reason)
-                    {
-                        setError((reason as Error).message);
-                    }
-                    finally
-                    {
-                        setBusy(false);
-                    }
-                }}
-            >
-                <label className='book-field'>
-                    <span>{tr('الحصة لمين؟')}</span>
-                    <select
-                        aria-label={tr('الحصة لمين؟')}
-                        required
-                        value={book}
-                        onChange={e =>
-                        {
-                            setBook(e.target.value);
-                            setStudents([]);
-                            const selected = books.find(item => item._id === e.target.value);
-                            setSubjects(
-                                selected?.subjects?.length ? selected.subjects : [selected?.subject ?? ''],
-                            );
-                            setError('');
-                        }}
-                    >
-                        <option value=''>{tr('اختار طالب أو مجموعة')}</option>
-                        {books.map(b => (
-                            <option key={b._id} value={b._id}>
-                                {[b.name, b.subject].filter(Boolean).join(' · ')}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                {!books.length && (
-                    <p className='book-inline-note'>
-                        {tr('أضف المجموعة أو الطالب وحدد نظام الحصص أولًا.')}
-                    </p>
-                )}
-                <SubjectFields value={subjects} onChange={setSubjects} />
-                <ScheduleTargetSetup
-                    target={selected}
-                    rules={rules}
-                    onRules={setRules}
-                    students={students}
-                    onStudents={setStudents}
-                />
-                <fieldset className='planner-day-picker'>
-                    <legend>{tr('أيام الحصص في الأسبوع')}</legend>
-                    <p>{tr('اختار كل الأيام المطلوبة لنفس المجموعة، مثل السبت والاثنين والأربعاء.')}</p>
-                    <div>
-                        {Array.from(
-                            { length: 7 },
-                            (_, day) => (
-                                <label key={day} className={days.includes(day) ? 'chosen' : ''}>
-                                    <input
-                                        type='checkbox'
-                                        checked={days.includes(day)}
-                                        onChange={e =>
-                                        {
-                                            setDays(
-                                                e.target.checked
-                                                    ? [...days, day]
-                                                    : days.filter(d => d !== day),
-                                            );
-                                            setError('');
-                                        }}
-                                    />
-                                    {first.plus({ days: day }).setLocale(getLocale()).toFormat('cccc')}
-                                </label>
-                            ),
-                        )}
-                    </div>
-                </fieldset>
-                <div className='planner-slot-settings'>
-                    <div className='book-field'>
-                        <span>{tr('الوقت في الأيام المختارة')}</span>
-                        <TimePicker
-                            value={at}
-                            onChange={value =>
-                            {
-                                setAt(value);
-                                setError('');
-                            }}
-                        />
-                    </div>
-                    <label className='book-field'>
-                        <span>{tr('مدة الحصة')}</span>
-                        <select
-                            aria-label={tr('مدة الحصة')}
-                            value={duration}
-                            onChange={e => setDuration(Number(e.target.value))}
-                        >
-                            {[30, 45, 60, 90, 120].map(n => (
-                                <option key={n} value={n}>{tr('{0} دقيقة', { 0: number(n) })}</option>
-                            ))}
-                        </select>
-                    </label>
-                </div>
-                {error && <p className='inline-error' role='alert'>{error}</p>}
-                <p className='book-inline-note'>
-                    {tr('لو المواعيد مختلفة في بعض الأيام، ضيفها من خاناتها بعد كده.')}
-                </p>
-                <div className='book-form-actions'>
-                    <button className='btn primary' disabled={!book || !days.length || busy}>
-                        {tr('إضافة المواعيد للمخطط')}
-                    </button>
-                    <button type='button' className='btn secondary' onClick={onClose}>{tr('إلغاء')}</button>
-                </div>
-            </form>
-        </Modal>
     );
 }
