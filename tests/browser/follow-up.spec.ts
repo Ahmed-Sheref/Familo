@@ -184,7 +184,7 @@ test('an existing student joins a group and its teacher postpones, schedules a m
     await page.goto('/notebooks');
     await page.getByRole('button', { name: 'إضافة مجموعة أو طالب', exact: true }).first().click();
     let dialog = page.getByRole('dialog');
-    await dialog.locator('.existing-students summary').click();
+    await expect(dialog.locator('.existing-students')).toHaveAttribute('open', '');
     await dialog.getByRole('checkbox', { name: /طالب مسجل/ }).check();
     await dialog.getByLabel('اسم المجموعة', { exact: true }).fill('مجموعة المسجلين');
     await dialog.getByLabel('المادة', { exact: true }).fill('رياضيات');

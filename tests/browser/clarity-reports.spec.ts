@@ -30,7 +30,7 @@ test('daily lesson options postpone directly to a new time and multiple subjects
     await dialog.getByLabel('المادة 2', { exact: true }).fill('علوم');
     await dialog.getByRole('button', { name: 'إضافة مادة', exact: true }).click();
     await dialog.getByLabel('المادة 3', { exact: true }).fill('إنجليزي');
-    await dialog.getByLabel('أسماء الطلاب، كل اسم في سطر', { exact: true }).fill('عمر\nليلى');
+    await dialog.getByLabel('أسماء طلاب جدد، كل اسم في سطر', { exact: true }).fill('عمر\nليلى');
     await dialog.getByLabel('الدفع بعد كام حصة؟', { exact: true }).fill('2');
     await dialog.getByLabel('مبلغ الدورة بالريال', { exact: true }).fill('200');
     await dialog.getByRole('button', { name: 'عرض الحصص', exact: true }).click();

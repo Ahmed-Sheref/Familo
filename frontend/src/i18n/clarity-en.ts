@@ -1,5 +1,15 @@
 export const clarityEnglish: Record<string, string> =
 {
+    'طلاب المجموعة': 'Group students',
+    'اختار طلاب مسجلين، أو اكتب أسماء طلاب جدد. تقدر تستخدم الاختيارين معًا.':
+        'Choose registered students or enter new student names. You can use both options together.',
+    'أسماء طلاب جدد، كل اسم في سطر': 'New student names, one per line',
+    'أنشئ مجموعة واختار طلابها في نفس الخطوة.': 'Create a group and choose its students in the same step.',
+    'حجز حصة للمجموعة': 'Book a group lesson',
+    'تقدم الحصص': 'Lesson progress',
+    'كل الطلاب المسجلين مضافون للمجموعة': 'All registered students are already in this group',
+    'لا يمكن إضافة طلاب لمجموعة غير نشطة': 'Students cannot be added to an inactive group',
+    'تغيرت بيانات الطلب؛ ابدأ محاولة جديدة': 'The request has changed; start a new attempt',
     'الجدول كاملًا': 'Full timetable',
     'عرض الجدول كاملًا': 'Open full timetable',
     'فترة العرض الموسع': 'Expanded timetable period',

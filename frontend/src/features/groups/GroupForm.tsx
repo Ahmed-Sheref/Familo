@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { SubjectFields, subjectValues } from '../../components/SubjectFields';
 import { Modal } from '../../components/UI';
 import { useAction } from '../../hooks/useData';
@@ -6,9 +7,11 @@ import { t as tr } from '../../i18n/translations';
 import { send } from '../../services/api';
 import type { RecordData } from '../../types/app-types';
 import { FormActions, RecordField } from '../lesson-register/RecordFields';
+import { groupStudents, GroupStudentsFields } from './GroupStudentsFields';
 
 export function GroupForm({ group, onClose }: { group?: RecordData; onClose: () => void; })
 {
+    const navigate = useNavigate();
     const [name, setName] = useState(group?.name ?? '');
     const [subjects, setSubjects] = useState<string[]>(
         group?.subjects?.length ? group.subjects : [group?.subject ?? ''],
@@ -17,25 +20,45 @@ export function GroupForm({ group, onClose }: { group?: RecordData; onClose: () 
     const [schedule, setSchedule] = useState(group?.schedule ?? '');
     const [description, setDescription] = useState(group?.description ?? '');
     const [status, setStatus] = useState(group?.status ?? 'active');
+    const [existing, setExisting] = useState<string[]>([]);
+    const [students, setStudents] = useState('');
+    const submitted = useRef<{ fingerprint: string; key: string; } | null>(null);
     const action = useAction();
     const save = async (event: FormEvent) =>
     {
         event.preventDefault();
-        if (
-            await action.run(() =>
-                send(group ? `/groups/${group._id}` : '/groups', group ? 'PUT' : 'POST',
-                {
-                    name: name.trim(),
-                    subjects: subjectValues(subjects),
-                    capacity: capacity.trim() ? Number(capacity) : null,
-                    schedule,
-                    description,
-                    status,
-                })
-            )
-        )
+        const payload =
+        {
+            name: name.trim(),
+            subjects: subjectValues(subjects),
+            capacity: capacity.trim() ? Number(capacity) : null,
+            schedule,
+            description,
+            status,
+            ...(!group ? { students: groupStudents(existing, students) } : {}),
+        };
+        const fingerprint = JSON.stringify(payload);
+        if (!submitted.current || submitted.current.fingerprint !== fingerprint)
+        {
+            submitted.current = { fingerprint, key: crypto.randomUUID() };
+        }
+        let savedGroup: RecordData | undefined;
+        const saved = await action.run(async () =>
+        {
+            const result = await send<RecordData>(
+                group ? `/groups/${group._id}` : '/groups',
+                group ? 'PUT' : 'POST',
+                { ...payload, ...(!group ? { requestKey: submitted.current!.key } : {}) },
+            );
+            savedGroup = result.data;
+        });
+        if (saved)
         {
             onClose();
+            if (!group && savedGroup)
+            {
+                navigate(`/groups/${savedGroup._id}`);
+            }
         }
     };
     return (
@@ -50,6 +73,14 @@ export function GroupForm({ group, onClose }: { group?: RecordData; onClose: () 
                     />
                 </RecordField>
                 <SubjectFields value={subjects} onChange={setSubjects} />
+                {!group && (
+                    <GroupStudentsFields
+                        existing={existing}
+                        onExisting={setExisting}
+                        names={students}
+                        onNames={setStudents}
+                    />
+                )}
                 <RecordField label='الحد الأقصى للطلاب (اختياري)'>
                     <input
                         type='number'

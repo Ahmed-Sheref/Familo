@@ -11,27 +11,13 @@ import { User } from '../models/user.model.js';
 import { assert } from '../utils/errors.js';
 import { transaction } from '../utils/transaction.js';
 import { lessonSubjects, subjectsFor } from '../validators/lesson-content.js';
-import { id } from '../validators/request-schemas.js';
+import { id, studentSelection as person } from '../validators/request-schemas.js';
 import { ledger, subscriptionViews } from './lesson-credits.service.js';
 import { lessonFeedback } from './lesson-feedback.js';
 import { lockCalendar } from './schedule-conflicts.js';
+import { resolveStudent } from './student-selection.service.js';
 import { audit, owned } from './workspace-access.js';
 
-const person = z.union([
-    z.object({ student: id }).strict(),
-    z.object({ fullName: z.string().trim().min(1).max(200), phone: z.string().trim().max(30).default('') })
-        .strict(),
-]);
-async function resolveStudent(owner: string, input: z.infer<typeof person>, session: ClientSession)
-{
-    if ('student' in input)
-    {
-        const student = await owned(Student, owner, input.student, session);
-        assert(student.status === 'active', 'اختر طالباً نشطاً');
-        return student;
-    }
-    return (await Student.create([{ owner, ...input }], { session }))[0];
-}
 export const notebookRules = z.object(
     {
         mode: z.enum(['lessons', 'term']),
@@ -185,6 +171,7 @@ export async function addNotebookStudent(
     {
         assert(kind === 'group', 'يمكن إضافة طالب للمجموعة فقط');
         const group = await owned(Group, owner, bookId, session);
+        assert(group.status === 'active', 'المجموعة غير نشطة');
         assert(
             group.capacity == null
                 || await Enrollment.countDocuments({ owner, group: bookId, status: 'active' }).session(

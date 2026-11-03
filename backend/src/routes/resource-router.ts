@@ -1,8 +1,16 @@
 import { Router } from 'express';
 import { getResource, listResource, saveResource } from '../controllers/resource-controller.js';
+import { createGroup } from '../services/groups.service.js';
 import * as v from '../validators/request-schemas.js';
 
 export const resourceRouter = Router();
+resourceRouter.post('/groups', async (req, res) =>
+{
+    res.status(201).json(
+        { success: true, data: await createGroup(req.user.id, v.createGroupSchema.parse(req.body)) },
+    );
+});
+resourceRouter.put('/groups/:id', saveResource('groups', v.groupSchema, true));
 
 for (
     const resource of [
@@ -27,7 +35,6 @@ for (
 for (
     const [resource, schema] of [
         ['students', v.studentSchema],
-        ['groups', v.groupSchema],
         ['subscription-plans', v.planSchema],
     ] as const
 )

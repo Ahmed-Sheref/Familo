@@ -6,6 +6,10 @@ const note = z.string().trim().max(5000).default('');
 const date = z.string().datetime({ offset: true });
 const amount = z.number().int().min(0).max(1_000_000_000);
 const quota = z.number().int().min(1).max(10000).nullable();
+export const studentSelection = z.union([
+    z.object({ student: id }).strict(),
+    z.object({ fullName: text, phone: z.string().trim().max(30).default('') }).strict(),
+]);
 export const studentSchema = z
     .object(
         {
@@ -21,7 +25,7 @@ export const studentSchema = z
         },
     )
     .strict();
-export const groupSchema = z
+const groupFields = z
     .object(
         {
             name: text,
@@ -33,11 +37,16 @@ export const groupSchema = z
             status: z.enum(['active', 'inactive']).default('active'),
         },
     )
-    .strict().transform(input =>
-    {
-        const subjects = input.subjects ?? (input.subject ? [input.subject] : []);
-        return { ...input, subjects, subject: subjects.join('، ') };
-    });
+    .strict();
+function withGroupSubjects<T extends { subject: string; subjects?: string[]; }>(input: T)
+{
+    const subjects = input.subjects ?? (input.subject ? [input.subject] : []);
+    return { ...input, subjects, subject: subjects.join('، ') };
+}
+export const groupSchema = groupFields.transform(withGroupSubjects);
+export const createGroupSchema = groupFields.extend(
+    { students: z.array(studentSelection).max(1000).default([]), requestKey: z.string().uuid().optional() },
+).transform(withGroupSubjects);
 export const enrollmentSchema = z
     .object(
         {

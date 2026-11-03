@@ -10,6 +10,13 @@ async function expectContained(parent: Locator, child: Locator)
     expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width + 1);
     expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
 }
+async function openPicker(picker: Locator)
+{
+    if (await picker.getAttribute('open') === null)
+    {
+        await picker.locator('summary').click();
+    }
+}
 
 for (const language of ['ar', 'en'] as const)
 {
@@ -113,7 +120,7 @@ for (const language of ['ar', 'en'] as const)
             await page.locator('.book-page-heading .book-main-action').click();
             const dialog = page.getByRole('dialog');
             const picker = dialog.locator('.existing-students');
-            await picker.locator('summary').click();
+            await openPicker(picker);
             const search = picker.getByRole('searchbox', { name: searchLabel, exact: true });
             const field = picker.locator('.search-field');
             await expect(search).toHaveAttribute(
@@ -154,6 +161,7 @@ for (const language of ['ar', 'en'] as const)
                 exact: true,
             }).click();
             await expect(picker.locator('input:checked')).toHaveCount(0);
+            await openPicker(picker);
             await picker.getByRole('checkbox').first().check();
             await picker.getByRole('checkbox').last().check();
             await expect(picker.locator('input:checked')).toHaveCount(1);
@@ -185,7 +193,7 @@ for (const language of ['ar', 'en'] as const)
                 }).click();
             }
             const picker = dialog.locator('.existing-students');
-            await picker.locator('summary').click();
+            await openPicker(picker);
             await picker.getByRole('checkbox').first().check();
             if (kind === 'group')
             {

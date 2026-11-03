@@ -23,7 +23,7 @@ test('teacher notebook: create, mark, postpone, make up, collect a partial payme
     let dialog = page.getByRole('dialog');
     await dialog.getByLabel('اسم المجموعة', { exact: true }).fill('مجموعة الرياضيات');
     await dialog.getByLabel('المادة', { exact: true }).fill('رياضيات');
-    await dialog.getByLabel('أسماء الطلاب، كل اسم في سطر', { exact: true }).fill(
+    await dialog.getByLabel('أسماء طلاب جدد، كل اسم في سطر', { exact: true }).fill(
         'أحمد محمد\nمريم علي\nعمر حسن',
     );
     await dialog.getByLabel('الدفع بعد كام حصة؟', { exact: true }).fill('2');

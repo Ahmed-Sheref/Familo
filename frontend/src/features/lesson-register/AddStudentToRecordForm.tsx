@@ -6,7 +6,9 @@ import { t as tr } from '../../i18n/translations';
 import { send } from '../../services/api';
 import { FormActions, RecordField } from './RecordFields';
 
-export function AddStudentToRecordForm({ path, onClose }: { path: string; onClose: () => void; })
+export function AddStudentToRecordForm(
+    { path, onClose, excluded = [] }: { path: string; onClose: () => void; excluded?: string[]; },
+)
 {
     const action = useAction();
     const [name, setName] = useState('');
@@ -33,7 +35,13 @@ export function AddStudentToRecordForm({ path, onClose }: { path: string; onClos
                     }
                 }}
             >
-                <ExistingStudents selected={existing} onChange={setExisting} single />
+                <ExistingStudents
+                    selected={existing}
+                    onChange={setExisting}
+                    excluded={excluded}
+                    single
+                    initiallyOpen
+                />
                 {!existing.length && (
                     <>
                         <RecordField label='اسم الطالب'>

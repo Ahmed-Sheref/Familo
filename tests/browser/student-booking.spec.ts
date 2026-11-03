@@ -65,6 +65,7 @@ test('a newly added student books weekly lessons directly and a group accepts op
     let group = (await (await page.request.get('/api/groups')).json()).data[0];
     expect(group.capacity).toBeNull();
     expect(group.subjects).toEqual([]);
+    await page.goto('/groups');
     await page.getByRole('button', { name: 'تعديل مجموعة اختيارية', exact: true }).click();
     dialog = page.getByRole('dialog');
     await dialog.getByLabel('المادة', { exact: true }).fill('رياضيات');

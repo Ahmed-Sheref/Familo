@@ -1831,6 +1831,122 @@ describe('optional group details and direct student scheduling', () =>
         expect(enrollment.subjects).toEqual(['رياضيات', 'علوم']);
         expect(enrollment.subject).toBe('رياضيات، علوم');
     });
+    it('creates a group and mixed new/existing memberships atomically with safe concurrent retries and no charges', async () =>
+    {
+        const existing = (await post('/students', { fullName: 'عمر' }).expect(201)).body.data;
+        const input =
+        {
+            name: 'مجموعة بطلابها',
+            subjects: ['رياضيات', 'علوم'],
+            capacity: 3,
+            students: [{ student: existing._id }, { fullName: 'ليلى' }],
+            requestKey: crypto.randomUUID(),
+        };
+        const responses = await Promise.all([post('/groups', input), post('/groups', input)]);
+        expect(responses.map(response => response.status)).toEqual([201, 201]);
+        expect(responses[0].body.data._id).toBe(responses[1].body.data._id);
+        const group = responses[0].body.data;
+        const enrollments = await Enrollment.find({ owner, group: group._id });
+        expect(enrollments).toHaveLength(2);
+        expect(enrollments.map(enrollment => String(enrollment.student))).toContain(existing._id);
+        expect(enrollments.every(enrollment => enrollment.subjects.join(',') === 'رياضيات,علوم')).toBe(true);
+        expect(await Group.countDocuments({ owner })).toBe(1);
+        expect(await Student.countDocuments({ owner })).toBe(2);
+        for (const model of [Session, Attendance, Subscription, Invoice, CreditTransaction])
+        {
+            expect(await model.countDocuments({ owner })).toBe(0);
+        }
+        await post('/groups', { ...input, name: 'تغير الاسم' }).expect(409);
+        expect(await Group.countDocuments({ owner })).toBe(1);
+    });
+    it('rolls back group/student creation for foreign, inactive, duplicate or over-capacity membership', async () =>
+    {
+        const existing = (await post('/students', { fullName: 'طالب مسجل' }).expect(201)).body.data;
+        const foreignOwner = await User.create(
+            { name: 'معلم آخر', email: 'group-other@example.test', passwordHash: hash },
+        );
+        const foreign = await Student.create({ owner: foreignOwner._id, fullName: 'طالب خاص' });
+        const base = { name: 'لا تحفظ جزئيًا', requestKey: crypto.randomUUID() };
+        await post('/groups',
+        {
+            ...base,
+            students: [{ fullName: 'طالب لن يحفظ' }, { student: String(foreign._id) }],
+        }).expect(404);
+        await post('/groups',
+        {
+            ...base,
+            capacity: 1,
+            students: [{ student: existing._id }, { fullName: 'طالب آخر' }],
+        }).expect(409);
+        await post('/groups', { ...base, students: [{ student: existing._id }, { student: existing._id }] })
+            .expect(409);
+        await Student.updateOne({ _id: existing._id }, { status: 'inactive' });
+        await post('/groups',
+        {
+            ...base,
+            students: [{ fullName: 'طالب لن يحفظ' }, { student: existing._id }],
+        }).expect(400);
+        expect(await Group.countDocuments({ owner })).toBe(0);
+        expect(await Enrollment.countDocuments({ owner })).toBe(0);
+        expect(await Student.countDocuments({ owner })).toBe(1);
+    });
+    it('keeps group membership, late joiners, lesson cycles and collection consistent', async () =>
+    {
+        const group =
+            (await post('/groups',
+            {
+                name: 'مجموعة دورة',
+                students: [{ fullName: 'عمر' }, { fullName: 'ليلى' }],
+                requestKey: crypto.randomUUID(),
+            }).expect(201)).body.data;
+        const path = `/notebooks/group/${group._id}`;
+        await put(`${path}/rules`, { mode: 'lessons', quota: 2, price: 15000 }).expect(200);
+        let detail = (await agent.get('/api' + path).expect(200)).body.data;
+        await post(`${path}/lessons`,
+        {
+            startsAt: iso(2),
+            status: 'completed',
+            rows: detail.members.map((member: any) => ({ enrollment: member._id, status: 'present' })),
+            requestKey: crypto.randomUUID(),
+        }).expect(201);
+        expect(await Invoice.countDocuments({ owner })).toBe(0);
+        const late = (await post(`${path}/students`, { fullName: 'آدم' }).expect(201)).body.data;
+        detail = (await agent.get('/api' + path).expect(200)).body.data;
+        expect(detail.members.find((member: any) => member._id === late._id).cycle).toBeFalsy();
+        await post(`${path}/students`, { student: String(late.student) }).expect(409);
+        await post(`${path}/lessons`,
+        {
+            startsAt: iso(3),
+            status: 'completed',
+            rows: detail.members.map((member: any) => (
+                { enrollment: member._id, status: member.student.fullName === 'ليلى' ? 'absent' : 'present' }
+            )),
+            requestKey: crypto.randomUUID(),
+        }).expect(201);
+        detail = (await agent.get('/api' + path).expect(200)).body.data;
+        expect(detail.members.find((member: any) => member.student.fullName === 'عمر').outstanding).toBe(
+            15000,
+        );
+        expect(detail.members.find((member: any) => member.student.fullName === 'ليلى').cycle.consumedCredits)
+            .toBe(1);
+        expect(detail.members.find((member: any) => member._id === late._id).cycle.consumedCredits).toBe(1);
+        expect(await Attendance.countDocuments({ owner, enrollment: late._id })).toBe(1);
+        const invoice = await Invoice.findOne({ owner });
+        expect(await Invoice.countDocuments({ owner })).toBe(1);
+        await post('/payments',
+        {
+            student: String(invoice!.student),
+            amount: 15000,
+            paymentDate: iso(3),
+            method: 'cash',
+            allocations: [{ invoice: String(invoice!._id), amount: 15000 }],
+            idempotencyKey: crypto.randomUUID(),
+        }).expect(201);
+        expect((await Invoice.findById(invoice!._id))!.outstandingAmount).toBe(0);
+        await put(`/groups/${group._id}`, { name: group.name, status: 'inactive' }).expect(200);
+        await post(`${path}/students`, { fullName: 'طالب جديد' }).expect(400);
+        expect(await Student.countDocuments({ owner })).toBe(3);
+    });
     it('books an existing student without a subject, preserves identity, and counts attendance once', async () =>
     {
         const student = (await post('/students', { fullName: 'طالب جديد' }).expect(201)).body.data;

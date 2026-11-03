@@ -13,5 +13,13 @@ export const Group = createModel('Group',
     schedule: String,
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
     revision: { type: Number, default: 0 },
+    creationRequestKey: String,
+    creationFingerprint: String,
     notebook: { type: Schema.Types.Mixed },
-});
+}, [
+    [{ owner: 1, creationRequestKey: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { creationRequestKey: { $type: 'string' } },
+    }],
+]);

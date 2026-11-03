@@ -61,6 +61,8 @@ Lists accept `page` (1+), `limit` (1–100, default 20), `search`, `from`, `to`.
 
 ## Students, groups, plans and enrollments
 
+`POST /groups` additionally accepts an optional `students` array containing `{student: "existing-student-id"}` and/or `{fullName: "New student", phone: "optional"}`, and an optional UUID `requestKey`. The group and initial memberships save in one transaction. Existing students must belong to the teacher and be active; duplicates and an explicit capacity overflow are rejected without partial records. An identical request key returns the existing group, while changed data with that key returns 409. Creation does not create attendance, subscription cycles or invoices. `PUT /groups/:id` updates group details only; add later students through `POST /notebooks/group/:id/students`.
+
 - `POST /students`, `PUT /students/:id`: `{fullName,phone,guardianName?,guardianPhone?,email?,address?,notes?,registrationDate?,status?}`. Status `active|inactive|archived`. PUT uses the complete editable record (name/phone mandatory).
 - `POST /students/:id/archive`: archive without deleting history.
 - `POST /groups`, `PUT /groups/:id`: `{name,subject?,subjects?,capacity?,description?,schedule?,status?}`. Capacity is optional (null or omitted means no limit), otherwise a positive integer; status `active|inactive`. Schedule is a readable description; actual recurring lessons are created through `/sessions`.

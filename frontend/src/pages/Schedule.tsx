@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DatePicker } from '../components/DatePicker';
 import { ScheduleActions } from '../components/ScheduleActions';
 import { SubjectFields, subjectValues } from '../components/SubjectFields';
@@ -36,11 +36,13 @@ import { WeeklyPlanner } from './WeeklyPlanner';
 export function Schedule()
 {
     useLanguage();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const groupTarget = searchParams.get('group');
     const { data: config } = useSettings();
     const zone = config?.timezone ?? DEFAULT_TIMEZONE;
     const today = DateTime.now().setZone(zone).toISODate()!;
     const [day, setDay] = useState(today);
-    const [adding, setAdding] = useState(false);
+    const [adding, setAdding] = useState(Boolean(groupTarget));
     const [checking, setChecking] = useState<RecordData>();
     const [editing, setEditing] = useState<RecordData>();
     const [focused, setFocused] = useState<RecordData>();
@@ -340,7 +342,15 @@ export function Schedule()
                     day={day}
                     zone={zone}
                     onSaved={setDay}
-                    onClose={() => setAdding(false)}
+                    initialTarget={groupTarget ? `group:${groupTarget}` : undefined}
+                    onClose={() =>
+                    {
+                        setAdding(false);
+                        if (groupTarget)
+                        {
+                            setSearchParams({}, { replace: true });
+                        }
+                    }}
                 />
             )}
             {editing && (
@@ -408,22 +418,25 @@ export function Schedule()
 }
 
 function ScheduleForm(
-    { day, zone, lesson, onSaved, onClose }: {
+    { day, zone, lesson, onSaved, onClose, initialTarget }: {
         day: string;
         zone: string;
         lesson?: RecordData;
         onSaved: (day: string) => void;
         onClose: () => void;
+        initialTarget?: string;
     },
 )
 {
     const action = useAction();
     const books = useScheduleTargets();
     const [book, setBook] = useState(
-        lesson ? `${lesson.type}:${refId(lesson.type === 'group' ? lesson.group : lesson.enrollment)}` : '',
+        lesson
+            ? `${lesson.type}:${refId(lesson.type === 'group' ? lesson.group : lesson.enrollment)}`
+            : initialTarget ?? '',
     );
-    const [subjects, setSubjects] = useState<string[]>(
-        lesson?.subjects?.length ? lesson.subjects : lesson ? [lesson.subject] : [''],
+    const [subjectDraft, setSubjects] = useState<string[] | null>(
+        lesson?.subjects?.length ? lesson.subjects : lesson ? [lesson.subject] : null,
     );
     const [at, setAt] = useState(lesson ? localInput(lesson.startsAt, zone) : `${day}T16:00`);
     const [duration, setDuration] = useState(
@@ -440,6 +453,8 @@ function ScheduleForm(
     const [rules, setRules] = useState<RecordData>(DEFAULT_BILLING_RULES);
     const [setupStudents, setSetupStudents] = useState<string[]>([]);
     const selectedTarget = available.find(item => `${item.kind}:${item._id}` === book);
+    const subjects = subjectDraft
+        ?? (selectedTarget?.subjects?.length ? selectedTarget.subjects : [selectedTarget?.subject ?? '']);
     return (
         <Modal title={tr(lesson ? 'تعديل الموعد' : 'إضافة موعد')} onClose={onClose}>
             <form

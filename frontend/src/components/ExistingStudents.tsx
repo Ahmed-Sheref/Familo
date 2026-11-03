@@ -5,11 +5,12 @@ import { number } from '../utils/format';
 import { ErrorState, SearchInput, Spinner } from './UI';
 
 export function ExistingStudents(
-    { selected, onChange, single = false, initiallyOpen = false }: {
+    { selected, onChange, single = false, initiallyOpen = false, excluded = [] }: {
         selected: string[];
         onChange: (ids: string[]) => void;
         single?: boolean;
         initiallyOpen?: boolean;
+        excluded?: string[];
     },
 )
 {
@@ -18,7 +19,8 @@ export function ExistingStudents(
     const students = useAll('students', { status: 'active' }, open);
     const query = search.trim().toLowerCase();
     const matches = (students.data ?? []).filter(student =>
-        `${student.fullName} ${student.phone ?? ''}`.toLowerCase().includes(query)
+        !excluded.includes(student._id)
+        && `${student.fullName} ${student.phone ?? ''}`.toLowerCase().includes(query)
     );
     return (
         <details
@@ -62,7 +64,13 @@ export function ExistingStudents(
                         ))}
                         {!matches.length && (
                             <p className='existing-students-empty' role='status'>
-                                {tr(query ? 'لا توجد نتائج' : 'لا يوجد طلاب مسجلون بعد')}
+                                {tr(
+                                    query
+                                        ? 'لا توجد نتائج'
+                                        : excluded.length
+                                        ? 'كل الطلاب المسجلين مضافون للمجموعة'
+                                        : 'لا يوجد طلاب مسجلون بعد',
+                                )}
                             </p>
                         )}
                     </div>

@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CalendarDays, Pencil, Plus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { EnrollmentForm } from '../components/DomainForms';
 import {
     Avatar,
     Badge,
@@ -16,6 +15,8 @@ import {
     Tabs,
 } from '../components/UI';
 import { GroupForm } from '../features/groups/GroupForm';
+import { AddStudentToRecordForm } from '../features/lesson-register/AddStudentToRecordForm';
+import { CycleProgress } from '../features/lesson-register/CycleProgress';
 import { useAction, useAll, useList, useSettings } from '../hooks/useData';
 import { useLanguage } from '../hooks/useLanguage';
 import { t as tr } from '../i18n/translations';
@@ -118,7 +119,7 @@ export function Groups()
                     <div className='panel'>
                         <Empty
                             text={tr('مساحة مجموعاتك جاهزة')}
-                            detail={tr('أنشئ أول مجموعة، ثم سجّل الطلاب فيها.')}
+                            detail={tr('أنشئ مجموعة واختار طلابها في نفس الخطوة.')}
                         />
                     </div>
                 )}
@@ -167,10 +168,21 @@ export function GroupDetails()
                     g.capacity == null ? '' : tr('الحد الأقصى {0} طالب', { 0: number(g.capacity) }),
                 ].filter(Boolean).join(' · ')}
                 actions={
-                    <button className='btn primary' onClick={() => setAdd(true)}>
-                        <Plus size={18} />
-                        {tr('إضافة طالب')}
-                    </button>
+                    <>
+                        <button className='btn primary' onClick={() => setAdd(true)}>
+                            <Plus size={18} />
+                            {tr('إضافة طالب')}
+                        </button>
+                        <Link className='btn secondary' to={`/schedule?group=${id}`}>
+                            <CalendarDays size={18} />
+                            {tr('حجز حصة للمجموعة')}
+                        </Link>
+                        {g.notebook && (
+                            <Link className='btn secondary' to={`/notebooks/group/${id}`}>
+                                {tr('عرض سجل الحصص')}
+                            </Link>
+                        )}
+                    </>
                 }
             />
             {g.description && <div className='info-strip'>{g.description}</div>}
@@ -201,9 +213,17 @@ export function GroupDetails()
                             },
                             { label: tr('المادة'), render: (e) => e.subject },
                             {
-                                label: tr('رصيد الحصص'),
+                                label: tr(g.notebook ? 'تقدم الحصص' : 'رصيد الحصص'),
                                 render: (e) =>
                                 {
+                                    if (e.notebook)
+                                    {
+                                        const cycles = subscriptions.data?.filter(s =>
+                                            refId(s.enrollment) === e._id && s.postpaid
+                                        );
+                                        const cycle = cycles?.find(s => !s.cycleClosed) ?? cycles?.[0];
+                                        return <CycleProgress member={{ ...e, cycle }} />;
+                                    }
                                     const sub = subscriptions.data?.find(
                                         (s) =>
                                             refId(s.enrollment) === e._id && s.effectiveStatus === 'active',
@@ -262,7 +282,10 @@ export function GroupDetails()
                                 {
                                     label: tr('الحصة'),
                                     render: (l) => (
-                                        <Link className='text-link' to={`/sessions/${l._id}`}>
+                                        <Link
+                                            className='text-link'
+                                            to={l.notebook ? `/notebooks/group/${id}` : `/sessions/${l._id}`}
+                                        >
                                             {l.title}
                                         </Link>
                                     ),
@@ -290,7 +313,12 @@ export function GroupDetails()
                             {
                                 label: tr('الحصة'),
                                 render: (a) => (
-                                    <Link className='text-link' to={`/sessions/${refId(a.session)}`}>
+                                    <Link
+                                        className='text-link'
+                                        to={a.session?.notebook
+                                            ? `/notebooks/group/${id}`
+                                            : `/sessions/${refId(a.session)}`}
+                                    >
                                         {a.session?.title}
                                     </Link>
                                 ),
@@ -305,7 +333,13 @@ export function GroupDetails()
                     />
                 )}
             </section>
-            {add && <EnrollmentForm group={id} subject={g.subject} onClose={() => setAdd(false)} />}
+            {add && (
+                <AddStudentToRecordForm
+                    path={`/group/${id}`}
+                    excluded={members.data?.map(e => refId(e.student))}
+                    onClose={() => setAdd(false)}
+                />
+            )}
         </>
     );
 }

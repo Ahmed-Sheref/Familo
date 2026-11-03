@@ -45,11 +45,11 @@ test('teacher home, optional student contacts and future attendance show copyabl
     await page.goto('/notebooks');
     await page.getByRole('button', { name: 'إضافة مجموعة أو طالب', exact: true }).first().click();
     dialog = page.getByRole('dialog');
-    await dialog.locator('.existing-students summary').click();
+    await expect(dialog.locator('.existing-students')).toHaveAttribute('open', '');
     await dialog.getByRole('checkbox', { name: 'عمر', exact: true }).check();
     await dialog.getByLabel('اسم المجموعة', { exact: true }).fill('مجموعة التجربة');
     await dialog.getByLabel('المادة', { exact: true }).fill('رياضيات');
-    await dialog.getByLabel('أسماء الطلاب، كل اسم في سطر', { exact: true }).fill('ليلى');
+    await dialog.getByLabel('أسماء طلاب جدد، كل اسم في سطر', { exact: true }).fill('ليلى');
     await dialog.getByLabel('الدفع بعد كام حصة؟', { exact: true }).fill('2');
     await dialog.getByLabel('مبلغ الدورة بالريال', { exact: true }).fill('100');
     await dialog.getByRole('button', { name: 'عرض الحصص', exact: true }).click();

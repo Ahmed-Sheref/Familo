@@ -26,6 +26,16 @@
 .table-cell-value {
     min-width: 0;
 }
+.group-students-fields {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+.group-students-fields > p {
+    color: #68776f;
+    font-size: 13px;
+    line-height: 1.8;
+}
 @media (max-width: 700px) {
     .table-scroll > .data-table {
         display: block;

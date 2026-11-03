@@ -2,6 +2,8 @@
 
 ## Lesson register and billing cycles
 
+- Creating a group can select existing students and create new student profiles together. Group creation and all initial memberships commit atomically. A request key makes retries safe after a lost response; an altered request cannot reuse that key. A name-only empty group remains valid.
+- Adding students does not create lesson sessions, subscription cycles, attendance or invoices. Configure the lesson arrangement when booking the group's first lesson, then confirm attendance to advance cycles. A student who joins later starts with their own history and does not inherit earlier attendance.
 - Booking a lesson creates an appointment. Only explicitly confirmed attendance advances a student's lesson count. Teachers may confirm future lessons; their recorded dates remain unchanged.
 - In postpaid notebooks, each student completes a separate cycle. Its invoice becomes collectible when that student's attended-lesson quota is reached. Absences and postponed lessons do not advance the count; linked makeup lessons prevent double counting.
 - Term notebooks allow unlimited lessons and create one invoice due on the term's final day. Open cycles keep their original price and lesson quota when billing rules change.

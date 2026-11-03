@@ -7,6 +7,7 @@ import { useAction } from '../../hooks/useData';
 import { t as tr } from '../../i18n/translations';
 import { send } from '../../services/api';
 import type { RecordData } from '../../types/app-types';
+import { groupStudents, GroupStudentsFields } from '../groups/GroupStudentsFields';
 import {
     BillingRuleFields,
     billingRulePayload,
@@ -43,12 +44,7 @@ export function CreateLearningRecordForm(
                 rules: billingRulePayload(rules),
                 students: kind === 'individual'
                     ? existing.length ? [{ student: existing[0] }] : [{ fullName: name }]
-                    : [
-                        ...existing.map(student => ({ student })),
-                        ...students.split('\n').map(s => s.trim()).filter(Boolean).map(fullName => (
-                            { fullName }
-                        )),
-                    ],
+                    : groupStudents(existing, students),
                 requestKey,
             });
             navigate(`/notebooks/${result.data.kind}/${result.data._id}`);
@@ -81,7 +77,9 @@ export function CreateLearningRecordForm(
                         {tr('طالب فردي')}
                     </button>
                 </div>
-                <ExistingStudents selected={existing} onChange={setExisting} single={kind === 'individual'} />
+                {kind === 'individual' && (
+                    <ExistingStudents selected={existing} onChange={setExisting} single />
+                )}
                 {(kind === 'group' || !existing.length) && (
                     <RecordField label={kind === 'group' ? 'اسم المجموعة' : 'اسم الطالب'}>
                         <input
@@ -96,15 +94,13 @@ export function CreateLearningRecordForm(
                 )}
                 <SubjectFields value={subjects} onChange={setSubjects} />
                 {kind === 'group' && (
-                    <RecordField label='أسماء الطلاب، كل اسم في سطر'>
-                        <textarea
-                            rows={3}
-                            required={!existing.length}
-                            value={students}
-                            onChange={e => setStudents(e.target.value)}
-                        />
-                        <small>{tr('تقدر تضيف طلاب تانيين في أي وقت.')}</small>
-                    </RecordField>
+                    <GroupStudentsFields
+                        existing={existing}
+                        onExisting={setExisting}
+                        names={students}
+                        onNames={setStudents}
+                        required
+                    />
                 )}
                 <BillingRuleFields value={rules} onChange={setRules} />
                 <FormActions busy={action.busy} onClose={onClose} label='عرض الحصص' />
