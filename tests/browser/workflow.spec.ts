@@ -28,7 +28,6 @@ test('teacher workflow persists students, enrollment, credits, attendance and pa
     await page.getByRole('button', { name: 'الدخول إلى مساحتي' }).click();
     await expect(page.getByRole('heading', { name: 'تحب تبدأ بإيه؟', exact: true })).toBeVisible();
     await page.screenshot({ path: 'test-results/dashboard-empty-desktop.png', fullPage: true });
-    await page.locator('.account-toggle').click();
     await page.getByRole('link', { name: 'الطلاب', exact: true }).click();
     await page.getByRole('button', { name: 'إضافة طالب', exact: true }).click();
     let dialog = page.getByRole('dialog');
@@ -135,7 +134,6 @@ test('teacher workflow persists students, enrollment, credits, attendance and pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
         true,
     );
-    await page.locator('.account-toggle').click();
     await page.getByRole('link', { name: 'الطلاب', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'الطلاب', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: /مريم أحمد/ })).toBeVisible();

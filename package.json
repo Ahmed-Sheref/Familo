@@ -7,7 +7,7 @@
         "frontend"
     ],
     "scripts": {
-        "format": "node scripts/format-code.cjs && prettier --write frontend/src/*.css frontend/index.html README.md docs/*.md",
+        "format": "node scripts/format-code.cjs && prettier --write frontend/src/*.css frontend/index.html README.md CONTRIBUTING.md docs/*.md",
         "format:check": "node scripts/format-code.cjs --check",
         "db:local": "node scripts/local-mongo.mjs",
         "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",

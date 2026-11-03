@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ChevronDown, House, LogOut, Settings2, Wallet, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, House, LogOut, Settings2, Users, UsersRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Brand } from '../components/Brand';
@@ -10,8 +10,8 @@ import { t as tr } from '../i18n/translations';
 
 const tools = [
     ['/sessions', 'الجدول السابق'],
-    ['/students', 'الطلاب'],
-    ['/groups', 'المجموعات'],
+    ['/notebooks', 'سجل الحصص'],
+    ['/collection', 'الإيرادات'],
     ['/payments', 'المدفوعات والفواتير'],
     ['/subscriptions', 'الاشتراكات'],
     ['/makeup-lessons', 'الحصص التعويضية'],
@@ -27,6 +27,7 @@ export function AppLayout()
     const location = useLocation();
     const [open, setOpen] = useState(false);
     const menu = useRef<HTMLDivElement>(null);
+    const accountToggle = useRef<HTMLButtonElement>(null);
     useEffect(() => setOpen(false), [location.pathname]);
     useEffect(() =>
     {
@@ -55,13 +56,13 @@ export function AppLayout()
                         <CalendarDays size={20} />
                         <span className='nav-label'>{tr('جدول الحصص')}</span>
                     </NavLink>
-                    <NavLink to='/notebooks'>
-                        <BookOpen size={20} />
-                        <span className='nav-label'>{tr('سجل الحصص')}</span>
+                    <NavLink to='/students'>
+                        <UsersRound size={20} />
+                        <span className='nav-label'>{tr('الطلاب')}</span>
                     </NavLink>
-                    <NavLink to='/collection'>
-                        <Wallet size={20} />
-                        <span className='nav-label'>{tr('الإيرادات')}</span>
+                    <NavLink to='/groups'>
+                        <Users size={20} />
+                        <span className='nav-label'>{tr('المجموعات')}</span>
                     </NavLink>
                 </nav>
                 <div className='notebook-account'>
@@ -69,11 +70,21 @@ export function AppLayout()
                     <div
                         className='notebook-menu'
                         ref={menu}
-                        onKeyDown={e => e.key === 'Escape' && setOpen(false)}
+                        onKeyDown={e =>
+                        {
+                            if (e.key === 'Escape')
+                            {
+                                e.preventDefault();
+                                accountToggle.current?.focus();
+                                setOpen(false);
+                            }
+                        }}
                     >
                         <button
                             className='account-toggle'
+                            ref={accountToggle}
                             onClick={() => setOpen(!open)}
+                            aria-label={tr('أدوات الحساب')}
                             aria-expanded={open}
                             aria-controls='teacher-tools'
                         >

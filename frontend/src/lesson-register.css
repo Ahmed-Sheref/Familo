@@ -49,6 +49,12 @@
     background: #eaf0e8;
     color: #285e49;
 }
+.notebook-navigation .nav-label {
+    padding: 0;
+    font-size: inherit;
+    color: inherit;
+    letter-spacing: normal;
+}
 .notebook-account {
     display: flex;
     align-items: center;

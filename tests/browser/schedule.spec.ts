@@ -77,6 +77,7 @@ test('teacher schedules lessons with the calendar, confirms everyone or selects 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: 'test-results/familo-schedule-mobile-en.png', fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.locator('.account-toggle').click();
     await page.getByRole('link', { name: 'Revenue', exact: true }).click();
     await page.locator('.account-student').first().click();
     await expect(page.locator('.account-due-amount')).toContainText('SAR');

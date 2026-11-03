@@ -83,9 +83,11 @@ test('teacher notebook: create, mark, postpone, make up, collect a partial payme
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: 'test-results/notebook-en-mobile.png', fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.locator('.account-toggle').click();
     await page.getByRole('link', { name: 'Revenue', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Revenue', exact: true })).toBeVisible();
     await expect(page.locator('.account-student')).toHaveCount(3);
+    await page.locator('.account-toggle').click();
     await page.getByRole('link', { name: 'Lesson register', exact: true }).click();
     await page.screenshot({ path: 'test-results/notebooks-en-mobile.png', fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

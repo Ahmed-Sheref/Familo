@@ -119,7 +119,6 @@ test('teacher self-registration, bilingual screens and draft recovery survive ta
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: 'test-results/familo-home-en-mobile.png', fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.locator('.account-toggle').click();
     await page.getByRole('link', { name: 'Students', exact: true }).click();
     await expect(page.locator('main h1')).toHaveText('Students');
     expect(errors).toEqual([]);

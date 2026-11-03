@@ -1,5 +1,6 @@
 export const followUpEnglish: Record<string, string> =
 {
+    'أدوات الحساب': 'Account tools',
     'آخر دورة': 'Latest cycle',
     'ملخص لولي الأمر': 'Parent summary',
     'مراجعة الحضور': 'Review attendance',
@@ -39,6 +40,8 @@ export const followUpEnglish: Record<string, string> =
         'A paid cycle has corrected attendance. The receipt is retained, the missing lessons remain available, and collection waits until the cycle is complete.',
     'اختيار طالب مسجل بالفعل': 'Choose an existing student',
     'ابحث في الطلاب المسجلين': 'Search existing students',
+    'اسم الطالب أو رقم الهاتف': 'Student name or phone number',
+    'لا يوجد طلاب مسجلون بعد': 'No students registered yet',
     'إلغاء الاختيار': 'Clear selection',
     'تأجيل الحصة': 'Postpone lesson',
     'إلغاء الحصة أو إيقاف التكرار': 'Cancel lesson or stop recurrence',

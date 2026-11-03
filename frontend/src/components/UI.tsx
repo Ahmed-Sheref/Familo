@@ -82,18 +82,21 @@ export function SearchInput({
     value,
     onChange,
     placeholder = tr('ابحث بالاسم أو رقم الهاتف…'),
+    ariaLabel = placeholder,
 }: {
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
+    ariaLabel?: string;
 })
 {
     useLanguage();
     return (
         <div className='search-field'>
-            <Search size={18} />
+            <Search size={18} aria-hidden='true' />
             <input
-                aria-label={placeholder}
+                type='search'
+                aria-label={ariaLabel}
                 placeholder={placeholder}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}

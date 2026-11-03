@@ -8,5 +8,8 @@ test-results
 playwright-report
 .env
 .env.demo
+.env.*
+**/.env
+**/.env.*
 **/*.{ts,tsx,js,jsx,mjs,cjs}
 **/*.json

@@ -13,3 +13,9 @@ node_modules
 test-results
 playwright-report
 *.log
+coverage
+backups
+*.pem
+*.key
+*.p12
+*.pfx

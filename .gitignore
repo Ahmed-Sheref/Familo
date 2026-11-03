@@ -1,20 +1,26 @@
+# Dependencies and generated output
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+
+# Local configuration and credentials
 .env
-.env.demo
-.env.simple-demo
 .env.*
 !.env.example
-**/.env.*
-!**/.env.example
-backend/.env
-frontend/.env
-coverage/
-*.log
-*.tsbuildinfo
-.cache/
-.data/
-playwright-report/
-test-results/
 *.pem
 *.key
+*.p12
+*.pfx
+
+# Local databases, backups, caches, and test artifacts
+.cache/
+.data/
+backups/
+playwright-report/
+test-results/
+*.log
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
