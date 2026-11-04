@@ -17,10 +17,16 @@ export function CycleProgress({ member }: { member: RecordData; })
             </span>
         );
     }
-    const used = cycle.cycleClosed && cycle.outstandingAmount === 0 ? 0 : cycle.consumedCredits;
+    const used = cycle.consumedCredits;
     return (
         <div className='cycle-progress'>
-            <strong>{tr('{0} من {1}', { 0: number(used), 1: number(cycle.quota) })}</strong>
+            <strong>
+                {tr('متبقي {0} من {1} حصص',
+                {
+                    0: number(Math.max(0, cycle.quota - used)),
+                    1: number(cycle.quota),
+                })}
+            </strong>
             <div className='cycle-track'>
                 <span style={{ width: `${Math.min(100, used / cycle.quota * 100)}%` }} />
             </div>

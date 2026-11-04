@@ -656,6 +656,11 @@ function ScheduleForm(
                             </p>
                         </>
                     )}
+                {!lesson && repeat && (
+                    <p className='book-inline-note'>
+                        {tr('التكرار للمواعيد فقط؛ الحضور ينقص نفس رصيد الحصص عبر كل الأسابيع.')}
+                    </p>
+                )}
                 <div className='book-form-actions'>
                     <button className='btn primary' disabled={action.busy || !available.length || !book}>
                         {tr(lesson ? 'حفظ التعديل' : 'حفظ الموعد')}

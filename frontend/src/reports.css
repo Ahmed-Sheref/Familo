@@ -234,6 +234,7 @@
     line-height: 1.8;
 }
 .schedule-actions-menu {
+    width: 100%;
     position: relative;
 }
 .schedule-actions-menu summary {
@@ -250,13 +251,13 @@
     display: none;
 }
 .schedule-actions-dropdown {
-    position: absolute;
-    inset-inline-end: 0;
-    z-index: 30;
+    position: static;
+    margin-top: 6px;
     background: #fffefa;
     border: 1px solid #dce5d2;
     border-radius: 12px;
-    min-width: 185px;
+    width: 100%;
+    min-width: 0;
     padding: 7px;
     box-shadow: 0 9px 28px #24492a1c;
 }

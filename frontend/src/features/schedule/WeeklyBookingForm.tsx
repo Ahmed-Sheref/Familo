@@ -427,6 +427,11 @@ export function WeeklyBookingForm(
                         </select>
                     </label>
                 )}
+                {!lesson && (
+                    <p className='book-inline-note'>
+                        {tr('التكرار للمواعيد فقط؛ الحضور ينقص نفس رصيد الحصص عبر كل الأسابيع.')}
+                    </p>
+                )}
                 {lesson?.recurrenceId && (
                     <label className='book-field'>
                         <span>{tr('تطبيق التعديل على')}</span>

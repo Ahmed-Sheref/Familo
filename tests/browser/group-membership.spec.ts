@@ -147,7 +147,10 @@ for (const language of ['ar', 'en'] as const)
             await page.goto(`/groups/${groupId}`);
             await expect(page.locator('.cycle-progress')).toHaveCount(3);
             await expect(page.locator('.cycle-progress strong').first()).toHaveText(
-                text(lesson ? '٢ من ٢' : '١ من ٢', `${lesson + 1} of 2`),
+                text(
+                    lesson ? 'متبقي ٠ من ٢ حصص' : 'متبقي ١ من ٢ حصص',
+                    `${1 - lesson} of 2 lessons remaining`,
+                ),
             );
         }
         const invoices = (await (await page.request.get('/api/invoices')).json()).data;

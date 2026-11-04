@@ -1,5 +1,8 @@
 export const plannerEnglish: Record<string, string> =
 {
+    'متبقي {0} من {1} حصص': '{0} of {1} lessons remaining',
+    'التكرار للمواعيد فقط؛ الحضور ينقص نفس رصيد الحصص عبر كل الأسابيع.':
+        'Repeats create appointments only. Attendance uses the same lesson balance across all weeks.',
     'اختيار يوم من الأسبوع': 'Choose a weekday',
     'عرض يوم {0}، {1}، عدد الحصص: {2}': 'View {0}, {1}, lessons: {2}',
     'اختيار أسبوع آخر': 'Choose another week',
