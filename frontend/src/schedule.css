@@ -349,7 +349,7 @@
     color: #859777;
 }
 [dir='ltr'] .friendly-calendar-heading svg,
-[dir='ltr'] .schedule-day-arrows svg {
+[dir='ltr'] .schedule-day-arrows > button > svg {
     transform: rotate(180deg);
 }
 @media (max-width: 700px) {

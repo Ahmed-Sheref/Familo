@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { expect, test } from './fixtures';
+import { expect, selectWeekday, test } from './fixtures';
 
 test('home opens the schedule and weekly slots book multiple weekdays with correct noon and midnight times', async ({ page }) =>
 {
@@ -38,7 +38,8 @@ test('home opens the schedule and weekly slots book multiple weekdays with corre
     await page.locator('.notebook-navigation').getByRole('link', { name: 'جدول الحصص', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'جدول الحصص', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'تعديل الجدول الأسبوعي', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'مواعيد الأسبوع', exact: true })).toBeVisible();
+    await selectWeekday(page, 0);
     await page.getByRole('button', { name: 'إضافة موعد يوم السبت', exact: true }).click();
     let dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(bookId);
@@ -52,6 +53,7 @@ test('home opens the schedule and weekly slots book multiple weekdays with corre
     await dialog.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('.week-entry.is-scheduled')).toHaveCount(3);
+    await selectWeekday(page, 1);
     await page.getByRole('button', { name: 'إضافة موعد يوم الأحد', exact: true }).click();
     dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(bookId);
@@ -91,7 +93,7 @@ test('home opens the schedule and weekly slots book multiple weekdays with corre
     expect(after.members.map((m: any) => m.cycle.consumedCredits)).toEqual([1, 1]);
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
     await page.getByRole('button', { name: 'English', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Edit weekly timetable', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Week appointments', exact: true })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: 'test-results/familo-weekly-planner-mobile.png', fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

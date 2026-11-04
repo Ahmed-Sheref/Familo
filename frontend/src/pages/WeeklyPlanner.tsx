@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -37,11 +37,13 @@ export function WeeklyPlanner(
         const selected = DateTime.fromISO(day, { zone });
         return selected.minus({ days: (selected.weekday + 1) % 7 }).toISODate()!;
     });
+    const [selectedDay, setSelectedDay] = useState(() => (DateTime.fromISO(day, { zone }).weekday + 1) % 7);
     const [editor, setEditor] = useState<PlannerEditor>();
     const [weeks, setWeeks] = useState(1);
     const [editingBusy, setEditingBusy] = useState(false);
     const [leave, setLeave] = useState(false);
     const workspace = useRef<HTMLElement>(null);
+    const weekJump = useRef<HTMLDetailsElement>(null);
     const books = useScheduleTargets();
     const client = useQueryClient();
     const toast = useToast();
@@ -83,6 +85,10 @@ export function WeeklyPlanner(
 
     const closeEditor = (weekday = editor?.weekday) =>
     {
+        if (weekday !== undefined)
+        {
+            setSelectedDay(weekday);
+        }
         setEditor(undefined);
         requestAnimationFrame(() =>
         {
@@ -130,11 +136,16 @@ export function WeeklyPlanner(
     const changeWeek = (value: string) =>
     {
         setStart(value);
+        if (weekJump.current)
+        {
+            weekJump.current.open = false;
+        }
         onWeekChange?.(value);
     };
     const editLesson = (lesson: RecordData) =>
     {
         const at = DateTime.fromISO(lesson.startsAt).setZone(zone);
+        setSelectedDay((at.weekday + 1) % 7);
         setEditor({ weekday: (at.weekday + 1) % 7, time: at.toFormat('HH:mm'), lesson });
     };
     return (
@@ -142,13 +153,16 @@ export function WeeklyPlanner(
             {!embedded && (
                 <div className='book-page-heading'>
                     <div>
-                        <h1>{tr('تعديل الجدول الأسبوعي')}</h1>
-                        <p>{tr('اختار اليوم، حدّد الموعد، واحجز مباشرة.')}</p>
+                        <h1>{tr('مواعيد الأسبوع')}</h1>
+                        <p>{tr('اضغط على الحصة لعرضها أو تعديلها.')}</p>
                     </div>
                     <button
                         className='btn secondary'
                         disabled={busy}
-                        onClick={() => pending ? setLeave(true) : onClose(start)}
+                        onClick={() =>
+                            pending
+                                ? setLeave(true)
+                                : onClose(first.plus({ days: selectedDay }).toISODate()!)}
                     >
                         <X size={18} />
                         {tr('العودة للجدول اليومي')}
@@ -164,10 +178,31 @@ export function WeeklyPlanner(
                     >
                         <ChevronRight size={19} />
                     </button>
-                    <strong>
-                        {first.setLocale(getLocale()).toFormat('d LLL')} —{' '}
-                        {first.plus({ days: 6 }).setLocale(getLocale()).toFormat('d LLL yyyy')}
-                    </strong>
+                    <details ref={weekJump} className='week-jump'>
+                        <summary aria-label={tr('اختيار أسبوع آخر')}>
+                            <strong>
+                                {first.setLocale(getLocale()).toFormat('d LLL')} —{' '}
+                                {first.plus({ days: 6 }).setLocale(getLocale()).toFormat('d LLL yyyy')}
+                            </strong>
+                            <ChevronDown size={13} />
+                        </summary>
+                        <fieldset className='week-start-picker' disabled={pending || busy}>
+                            <DatePicker
+                                aria-label={tr('اختار أسبوع البدء')}
+                                value={start}
+                                onChange={value =>
+                                {
+                                    const selected = DateTime.fromISO(value, { zone });
+                                    if (selected.isValid)
+                                    {
+                                        changeWeek(
+                                            selected.minus({ days: (selected.weekday + 1) % 7 }).toISODate()!,
+                                        );
+                                    }
+                                }}
+                            />
+                        </fieldset>
+                    </details>
                     <button
                         disabled={pending || busy}
                         aria-label={tr('الأسبوع التالي')}
@@ -176,20 +211,6 @@ export function WeeklyPlanner(
                         <ChevronLeft size={19} />
                     </button>
                 </div>
-                <fieldset className='week-start-picker' disabled={pending || busy}>
-                    <DatePicker
-                        aria-label={tr('اختار أسبوع البدء')}
-                        value={start}
-                        onChange={value =>
-                        {
-                            const selected = DateTime.fromISO(value, { zone });
-                            if (selected.isValid)
-                            {
-                                changeWeek(selected.minus({ days: (selected.weekday + 1) % 7 }).toISODate()!);
-                            }
-                        }}
-                    />
-                </fieldset>
             </div>
             {books.error || lessons.error
                 ? (
@@ -213,6 +234,8 @@ export function WeeklyPlanner(
                     <WeekAgenda
                         first={first}
                         zone={zone}
+                        selectedDay={selectedDay}
+                        onSelectDay={setSelectedDay}
                         lessons={existing}
                         disabled={busy || !!editor || !!lessons.error || !!books.error}
                         onLesson={lesson =>
@@ -233,6 +256,7 @@ export function WeeklyPlanner(
                         onEditLesson={editLesson}
                         onAdd={weekday =>
                         {
+                            setSelectedDay(weekday);
                             setWeeks(1);
                             setEditor({ weekday, time: '16:00' });
                         }}
@@ -269,7 +293,7 @@ export function WeeklyPlanner(
                                 {
                                     setEditor(undefined);
                                     setLeave(false);
-                                    onClose(start);
+                                    onClose(first.plus({ days: selectedDay }).toISODate()!);
                                 }}
                             >
                                 {tr('تجاهل التغييرات')}

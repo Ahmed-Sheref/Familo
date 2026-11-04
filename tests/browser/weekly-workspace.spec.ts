@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { expect, test } from './fixtures';
+import { expect, selectWeekday, test } from './fixtures';
 
 test('teacher arranges three different times inline, sees conflicts across repeat weeks, and edits a saved series', async ({ page }) =>
 {
@@ -62,6 +62,9 @@ test('teacher arranges three different times inline, sees conflicts across repea
     await page.goto('/schedule');
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
     await expect(page.locator('.week-day')).toHaveCount(7);
+    await expect(page.locator('.week-day-strip button')).toHaveCount(7);
+    await expect(page.locator('.week-day:visible')).toHaveCount(1);
+    await selectWeekday(page, 0);
     await page.getByRole('button', { name: 'إضافة موعد يوم السبت', exact: true }).click();
     let form = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -102,6 +105,7 @@ test('teacher arranges three different times inline, sees conflicts across repea
     expect((await (await saving).json()).data).toHaveLength(6);
     await expect(page.locator('.week-entry.is-draft')).toHaveCount(0);
     await expect(page.locator('.week-entry.is-scheduled')).toHaveCount(5);
+    await expect(page.locator('.week-entry.is-scheduled:visible')).toHaveCount(2);
     await page.getByTestId('week-day-0').locator('.week-entry.is-scheduled').filter({ hasText: 'مجموعة ب' })
         .locator('.week-saved-main').click();
     form = page.getByRole('form', { name: 'تعديل الموعد داخل الأسبوع', exact: true });
@@ -122,6 +126,7 @@ test('teacher arranges three different times inline, sees conflicts across repea
         ),
     ).toEqual(['18:30', '18:30']);
     // Moving just one lesson must leave the next week's recurrence untouched.
+    await selectWeekday(page, 2);
     await page.getByTestId('week-day-2').getByRole('button', { name: 'تعديل موعد مجموعة ب', exact: true })
         .click();
     form = page.getByRole('form', { name: 'تعديل الموعد داخل الأسبوع', exact: true });
@@ -143,6 +148,7 @@ test('teacher arranges three different times inline, sees conflicts across repea
     await expect(page.getByRole('region', { name: 'Week appointments', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: 'test-results/familo-inline-week-mobile-en.png', fullPage: true });
+    await selectWeekday(page, 0);
     await page.getByRole('button', { name: 'Add a lesson on Saturday', exact: true }).click();
     const compactForm = page.locator('.week-booking-form');
     await compactForm.getByLabel('Who is this lesson for?', { exact: true }).selectOption(nextBook);
@@ -162,9 +168,20 @@ test('teacher arranges three different times inline, sees conflicts across repea
     await expect(compactForm.getByRole('status')).toContainText('Lessons: 2');
     await page.screenshot({ path: 'test-results/familo-week-form-en-320.png', fullPage: true });
     await page.getByRole('button', { name: 'Close lesson form', exact: true }).click();
+    await page.setViewportSize({ width: 1440, height: 1050 });
+    await expect(page.locator('.week-day-strip')).toBeHidden();
+    await expect(page.locator('.week-day:visible')).toHaveCount(7);
+    expect(
+        await page.locator('.week-board').evaluate(element =>
+            getComputedStyle(element).gridTemplateColumns.split(' ').length
+        ),
+    ).toBe(7);
+    await page.screenshot({ path: 'test-results/familo-week-board-desktop.png', fullPage: true });
+    await page.setViewportSize({ width: 320, height: 700 });
     await page.getByRole('button', { name: 'Back to daily schedule', exact: true }).click();
     await page.getByRole('tab', { name: 'Weekly', exact: true }).click();
     await expect(page.locator('.week-agenda')).toBeVisible();
+    await selectWeekday(page, 0);
     await page.getByTestId('week-day-0').locator('.week-entry.is-scheduled').first().locator(
         '.week-saved-main',
     ).click();
@@ -206,6 +223,7 @@ test('unsaved work is guarded and a lost save response can be retried without du
     const book = (await created.json()).data;
     await page.goto('/schedule');
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
+    await selectWeekday(page, 0);
     await page.getByRole('button', { name: 'إضافة موعد يوم السبت', exact: true }).click();
     const form = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await form.getByLabel('الحصة لمين؟', { exact: true }).selectOption(book._id);

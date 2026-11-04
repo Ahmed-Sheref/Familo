@@ -10,6 +10,8 @@ interface WeekAgendaProps
     first: DateTime;
     zone: string;
     lessons: RecordData[];
+    selectedDay: number;
+    onSelectDay: (weekday: number) => void;
     onLesson: (lesson: RecordData) => void;
     onEditLesson?: (lesson: RecordData) => void;
     onAdd?: (weekday: number) => void;
@@ -23,6 +25,8 @@ export function WeekAgenda(
         first,
         zone,
         lessons,
+        selectedDay,
+        onSelectDay,
         onLesson,
         onEditLesson,
         onAdd,
@@ -33,24 +37,55 @@ export function WeekAgenda(
 )
 {
     const today = DateTime.now().setZone(zone).toISODate();
+    const days = Array.from({ length: 7 }, (_, weekday) =>
+    {
+        const day = first.plus({ days: weekday });
+        return (
+            {
+                day,
+                weekday,
+                name: day.setLocale(getLocale()).toFormat('cccc'),
+                items: lessons.filter(lesson =>
+                    DateTime.fromISO(lesson.startsAt).setZone(zone).toISODate() === day.toISODate()
+                )
+                    .sort((a, b) =>
+                        DateTime.fromISO(a.startsAt).toMillis() - DateTime.fromISO(b.startsAt).toMillis()
+                    ),
+            }
+        );
+    });
     return (
         <section className='week-agenda' aria-label={tr('مواعيد الأسبوع')}>
-            {Array.from({ length: 7 }, (_, weekday) =>
-            {
-                const day = first.plus({ days: weekday });
-                const name = day.setLocale(getLocale()).toFormat('cccc');
-                const saved = lessons.filter(lesson =>
-                    DateTime.fromISO(lesson.startsAt).setZone(zone).toISODate() === day.toISODate()
-                ).map(lesson => (
-                    { type: 'saved' as const, lesson, at: DateTime.fromISO(lesson.startsAt).toMillis() }
-                ));
-                const items = saved.sort((a, b) => a.at - b.at);
-                return (
+            <nav className='week-day-strip' aria-label={tr('اختيار يوم من الأسبوع')}>
+                {days.map(({ day, weekday, name, items }) => (
+                    <button
+                        key={weekday}
+                        type='button'
+                        aria-label={tr('عرض يوم {0}، {1}، عدد الحصص: {2}',
+                        {
+                            0: name,
+                            1: day.setLocale(getLocale()).toFormat('d LLL'),
+                            2: number(items.length),
+                        })}
+                        aria-pressed={selectedDay === weekday}
+                        aria-current={day.toISODate() === today ? 'date' : undefined}
+                        disabled={disabled}
+                        onClick={() => onSelectDay(weekday)}
+                        data-testid={`week-select-${weekday}`}
+                    >
+                        <span>{day.setLocale(getLocale()).toFormat('ccc')}</span>
+                        <strong>{day.setLocale(getLocale()).toFormat('d')}</strong>
+                        <i className={items.length ? 'has-lessons' : ''} aria-hidden='true' />
+                    </button>
+                ))}
+            </nav>
+            <div className='week-board'>
+                {days.map(({ day, weekday, name, items }) => (
                     <article
                         key={weekday}
-                        className={`week-day${!items.length ? ' is-empty' : ''}${
+                        className={`week-day${selectedDay === weekday ? ' is-selected' : ''}${
                             day.toISODate() === today ? ' is-today' : ''
-                        }${editorDay === weekday ? ' is-editing' : ''}`}
+                        }`}
                         data-testid={`week-day-${weekday}`}
                     >
                         <header className='week-day-heading'>
@@ -60,15 +95,6 @@ export function WeekAgenda(
                                     {day.setLocale(getLocale()).toFormat('d LLL')}
                                 </time>
                             </div>
-                            <span className='week-day-count'>
-                                {items.length === 1
-                                    ? tr('موعد واحد')
-                                    : items.length === 2
-                                    ? tr('موعدان')
-                                    : items.length > 2
-                                    ? tr('{0} مواعيد', { 0: number(items.length) })
-                                    : tr('بدون مواعيد')}
-                            </span>
                             {onAdd && (
                                 <button
                                     type='button'
@@ -79,74 +105,67 @@ export function WeekAgenda(
                                     onClick={() => onAdd(weekday)}
                                 >
                                     <Plus size={17} />
-                                    {tr('إضافة')}
+                                    <span>{tr('إضافة موعد')}</span>
                                 </button>
                             )}
                         </header>
                         <div className='week-day-entries'>
-                            {items.map(item => (
-                                <div
-                                    key={item.lesson._id}
-                                    className={`week-entry is-${item.lesson.status}`}
-                                >
-                                    <button
-                                        type='button'
-                                        className='week-saved-main'
-                                        disabled={disabled || !item.lesson.notebook}
-                                        onClick={() => onLesson(item.lesson)}
-                                    >
-                                        <span className='week-entry-time'>
-                                            {time(item.lesson.startsAt, zone)}
-                                            <small>{time(item.lesson.endsAt, zone)}</small>
-                                        </span>
-                                        <span className='week-entry-name'>
-                                            <strong>
-                                                {item.lesson.group?.name
-                                                    ?? item.lesson.student?.fullName
-                                                    ?? item.lesson.title}
+                            {items.map(lesson =>
+                            {
+                                const name = lesson.group?.name ?? lesson.student?.fullName ?? lesson.title;
+                                return (
+                                    <div key={lesson._id} className={`week-entry is-${lesson.status}`}>
+                                        <button
+                                            type='button'
+                                            className='week-saved-main'
+                                            disabled={disabled || !lesson.notebook}
+                                            title={`${name} · ${time(lesson.startsAt, zone)} — ${
+                                                time(lesson.endsAt, zone)
+                                            }`}
+                                            onClick={() => onLesson(lesson)}
+                                        >
+                                            <strong className='week-entry-name'>
+                                                <bdi>{name}</bdi>
                                             </strong>
-                                            {item.lesson.status !== 'scheduled' && (
-                                                <small>
+                                            <time className='week-entry-time' dateTime={lesson.startsAt}>
+                                                {time(lesson.startsAt, zone)}
+                                            </time>
+                                            {lesson.status !== 'scheduled' && (
+                                                <small className='week-entry-status'>
                                                     {tr(
-                                                        item.lesson.status === 'completed'
+                                                        lesson.status === 'completed'
                                                             ? 'تم تسجيل الحضور'
-                                                            : item.lesson.status === 'postponed'
+                                                            : lesson.status === 'postponed'
                                                             ? 'مؤجلة'
                                                             : 'ملغاة',
                                                     )}
                                                 </small>
                                             )}
-                                        </span>
-                                    </button>
-                                    {item.lesson.status === 'completed'
-                                        ? <CheckCircle2 size={18} />
-                                        : item.lesson.status === 'scheduled' && item.lesson.notebook
-                                                && onEditLesson
-                                        ? (
-                                            <button
-                                                type='button'
-                                                className='week-remove week-edit'
-                                                disabled={disabled}
-                                                aria-label={tr('تعديل موعد {0}',
-                                                {
-                                                    0: item.lesson.group?.name
-                                                        ?? item.lesson.student?.fullName
-                                                        ?? item.lesson.title,
-                                                })}
-                                                onClick={() => onEditLesson(item.lesson)}
-                                            >
-                                                <Pencil size={16} />
-                                                <span>{tr('تعديل')}</span>
-                                            </button>
-                                        )
-                                        : null}
-                                </div>
-                            ))}
+                                        </button>
+                                        {lesson.status === 'completed'
+                                            ? <CheckCircle2 size={15} className='week-completed-mark' />
+                                            : lesson.status === 'scheduled' && lesson.notebook && onEditLesson
+                                            ? (
+                                                <button
+                                                    type='button'
+                                                    className='week-edit'
+                                                    disabled={disabled}
+                                                    aria-label={tr('تعديل موعد {0}', { 0: name })}
+                                                    onClick={() => onEditLesson(lesson)}
+                                                >
+                                                    <Pencil size={15} />
+                                                </button>
+                                            )
+                                            : null}
+                                    </div>
+                                );
+                            })}
+                            {!items.length && <p className='week-day-empty'>{tr('مفيش حصص في اليوم ده')}</p>}
                         </div>
-                        {editorDay === weekday && editor}
                     </article>
-                );
-            })}
+                ))}
+            </div>
+            {editor && <div className='week-editor-area'>{editor}</div>}
         </section>
     );
 }

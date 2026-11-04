@@ -1,4 +1,4 @@
-import { expect, test as base } from '@playwright/test';
+import { expect, type Page, test as base } from '@playwright/test';
 
 export const test = base.extend<{ isolatedLimits: void; }>(
     {
@@ -11,3 +11,13 @@ export const test = base.extend<{ isolatedLimits: void; }>(
     },
 );
 export { expect };
+
+/** Mobile weeks show the selected day; desktop weeks show all seven columns. */
+export async function selectWeekday(page: Page, weekday: number)
+{
+    await expect(page.locator('.week-agenda')).toBeVisible();
+    if (await page.locator('.week-day-strip').isVisible())
+    {
+        await page.getByTestId(`week-select-${weekday}`).click();
+    }
+}

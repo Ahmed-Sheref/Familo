@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, selectWeekday, test } from './fixtures';
 
 test('mobile date stays compact and the inline weekly editor books days without hiding the week', async ({ page }) =>
 {
@@ -42,7 +42,20 @@ test('mobile date stays compact and the inline weekly editor books days without 
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
     const mobile = page.locator('.week-agenda');
     await expect(mobile).toBeVisible();
+    expect((await page.locator('.week-toolbar').boundingBox())!.height).toBeLessThan(70);
+    await expect(page.locator('.week-day:visible')).toHaveCount(1);
+    await page.locator('.week-jump > summary').click();
+    await page.getByRole('button', { name: 'فتح التقويم', exact: true }).click();
+    const calendar = page.locator('.week-jump .friendly-calendar');
+    await expect(calendar).toBeVisible();
+    const calendarBox = (await calendar.boundingBox())!;
+    expect(calendarBox.x).toBeGreaterThanOrEqual(0);
+    expect(calendarBox.x + calendarBox.width).toBeLessThanOrEqual(390);
+    expect((await calendar.locator('.friendly-calendar-grid button').first().boundingBox())!.width)
+        .toBeGreaterThanOrEqual(28);
+    await page.locator('.week-jump > summary').click();
     await expect(page.locator('.planner-grid')).toHaveCount(0);
+    await selectWeekday(page, 0);
     await mobile.getByRole('button', { name: 'إضافة موعد يوم السبت', exact: true }).click();
     let dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -55,6 +68,7 @@ test('mobile date stays compact and the inline weekly editor books days without 
     await dialog.getByRole('button', { name: /^تأكيد الحجز/ }).click();
     await expect(dialog).toBeHidden();
     await expect(mobile.locator('.is-scheduled')).toHaveCount(2);
+    await selectWeekday(page, 2);
     await mobile.getByRole('button', { name: 'إضافة موعد يوم الاثنين', exact: true }).click();
     dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(
@@ -72,6 +86,7 @@ test('mobile date stays compact and the inline weekly editor books days without 
     expect((await saved).status()).toBe(201);
     expect((await (await saved).json()).data).toHaveLength(4);
     await expect(page.getByTestId('week-day-0').locator('.week-entry')).toHaveCount(1);
+    await selectWeekday(page, 0);
     await page.getByTestId('week-day-0').locator('.week-saved-main').click();
     await expect(page.getByRole('form', { name: 'تعديل الموعد داخل الأسبوع', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'إغلاق الإضافة', exact: true }).click();

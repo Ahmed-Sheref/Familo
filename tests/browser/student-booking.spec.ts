@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, selectWeekday, test } from './fixtures';
 
 test('a newly added student books weekly lessons directly and a group accepts optional details and multiple subjects', async ({ page }) =>
 {
@@ -29,6 +29,7 @@ test('a newly added student books weekly lessons directly and a group accepts op
     await page.goto('/schedule');
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
     const planner = page.locator('.week-agenda');
+    await selectWeekday(page, 0);
     await planner.getByRole('button', { name: 'إضافة موعد يوم السبت', exact: true }).click();
     dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(`student:${student._id}`);
@@ -75,6 +76,7 @@ test('a newly added student books weekly lessons directly and a group accepts op
     expect(group.subjects).toEqual(['رياضيات', 'علوم']);
     await page.goto('/schedule');
     await page.getByRole('button', { name: 'تعديل الجدول الأسبوعي', exact: true }).click();
+    await selectWeekday(page, 4);
     await planner.getByRole('button', { name: 'إضافة موعد يوم الأربعاء', exact: true }).click();
     dialog = page.getByRole('form', { name: 'إضافة مواعيد للأسبوع', exact: true });
     await dialog.getByLabel('الحصة لمين؟', { exact: true }).selectOption(group._id);

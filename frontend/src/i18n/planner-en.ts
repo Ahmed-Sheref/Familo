@@ -1,5 +1,9 @@
 export const plannerEnglish: Record<string, string> =
 {
+    'اختيار يوم من الأسبوع': 'Choose a weekday',
+    'عرض يوم {0}، {1}، عدد الحصص: {2}': 'View {0}, {1}, lessons: {2}',
+    'اختيار أسبوع آخر': 'Choose another week',
+    'اضغط على الحصة لعرضها أو تعديلها.': 'Select a lesson to open or edit it.',
     'اختار اليوم، حدّد الموعد، واحجز مباشرة.': 'Choose a day, set the time and confirm your booking.',
     'إضافة': 'Add',
     'يوم الحصة': 'Lesson day',

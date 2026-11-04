@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { expect, test } from './fixtures';
+import { expect, selectWeekday, test } from './fixtures';
 
 test('teacher schedules lessons with the calendar, confirms everyone or selects absent students, and sees SAR cycle totals', async ({ page }) =>
 {
@@ -149,6 +149,7 @@ test('teacher edits single and recurring lessons from day, week and month views 
     await page.getByRole('tab', { name: 'أسبوعي', exact: true }).click();
     await expect(page.locator('.week-agenda .week-day')).toHaveCount(7);
     await page.screenshot({ path: 'test-results/familo-schedule-week.png', fullPage: true });
+    await selectWeekday(page, (moved.weekday + 1) % 7);
     await page.locator('.week-saved-main').first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'تعديل الموعد', exact: true }).click();
     dialog = page.getByRole('dialog');
@@ -173,6 +174,7 @@ test('teacher edits single and recurring lessons from day, week and month views 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('tab', { name: 'Weekly', exact: true }).click();
     await expect(page.locator('.week-agenda .week-day')).toHaveCount(7);
+    await selectWeekday(page, (repeated.weekday + 1) % 7);
     await page.locator('.week-saved-main').first().click();
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Reschedule', exact: true }))
         .toBeVisible();
