@@ -91,6 +91,7 @@ test('student accounts group cycles, allocate partial receipts oldest first, ret
     await page.reload();
     await expect(page.locator('.account-due-amount')).toContainText('٣٠٠');
     await page.getByRole('button', { name: 'English', exact: true }).click();
+    await page.locator('.collection-history-disclosure > summary').click();
     await expect(page.getByRole('heading', { name: 'Account history', exact: true })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator('.account-directory')).toBeHidden();

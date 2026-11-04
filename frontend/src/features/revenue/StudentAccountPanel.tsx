@@ -21,6 +21,7 @@ export function StudentAccountPanel(
     },
 )
 {
+    const [receipt, setReceipt] = useState<RecordData>();
     const [collecting, setCollecting] = useState(false);
     const [reversing, setReversing] = useState<RecordData>();
     const payments = useAll('payments', { student: account.student._id });
@@ -45,7 +46,7 @@ export function StudentAccountPanel(
                     {tr('بيانات الطالب')}
                 </Link>
             </header>
-            <StudentFollowUp student={account.student} zone={zone} />
+
             {reversing && <ReversePayment payment={reversing} onClose={() => setReversing(undefined)} />}
             {account.invoices.some(i => i.collectionPaused) && (
                 <p className='book-inline-note'>
@@ -58,7 +59,7 @@ export function StudentAccountPanel(
                     <strong className='account-due-amount'>{money(account.due, currency)}</strong>
                     <p>
                         {account.due > 0
-                            ? tr('تفاصيل الاستحقاق موجودة في السجل أدناه.')
+                            ? tr('سجّل اللي استلمته، والباقي يفضل ظاهر لحد ما يتسدّد.')
                             : tr('مفيش مبالغ مطلوبة دلوقتي.')}
                     </p>
                     {account.future > 0 && (
@@ -75,152 +76,213 @@ export function StudentAccountPanel(
                     </button>
                 )}
             </section>
+            <div className='collection-due-lines'>
+                {account.invoices.filter(invoice =>
+                    !invoice.collectionPaused && invoice.outstandingAmount > 0
+                    && new Date(invoice.dueDate).getTime() <= Date.now()
+                ).map(invoice =>
+                {
+                    const sub = subscriptionIndex.get(refId(invoice.subscription));
+                    return (
+                        <div key={invoice._id}>
+                            <p>
+                                {sub?.quota != null
+                                    ? tr('اكتملت دورة {0} حصص', { 0: number(sub.quota) })
+                                    : tr('استحقاق دروس')} · {money(invoice.outstandingAmount, currency)}
+                            </p>
+                            {sub && (
+                                <CycleDetails
+                                    subscription={sub}
+                                    invoice={invoice}
+                                    currency={currency}
+                                    zone={zone}
+                                />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
             {collecting && (
                 <RecordReceiptForm
                     account={account}
                     currency={currency}
                     zone={zone}
                     onClose={() => setCollecting(false)}
+                    onSaved={setReceipt}
                 />
             )}
-            <section className='account-history'>
-                <div className='account-section-heading'>
-                    <h3>{tr('سجل الحساب')}</h3>
-                    <span>{tr('الاستحقاقات والدفعات، من الأحدث للأقدم')}</span>
-                </div>
-                {payments.isPending || subscriptions.isPending
-                    ? <Spinner />
-                    : payments.error || subscriptions.error
-                    ? (
-                        <ErrorState
-                            error={payments.error || subscriptions.error}
-                            retry={() =>
-                            {
-                                void payments.refetch();
-                                void subscriptions.refetch();
-                            }}
-                        />
-                    )
-                    : events.length
-                    ? (
-                        <ol className='account-timeline'>
-                            {events.map(event =>
-                            {
-                                const invoice = event.kind === 'invoice' ? event.record : undefined;
-                                const sub = invoice
-                                    ? subscriptionIndex.get(refId(invoice.subscription))
-                                    : undefined;
-                                return (
-                                    <li
-                                        key={`${event.kind}:${event.record._id}`}
-                                        className={`timeline-${event.kind}`}
-                                    >
-                                        <span className='timeline-symbol'>
-                                            {invoice ? <Receipt size={19} /> : <Check size={19} />}
-                                        </span>
-                                        <div className='timeline-content'>
-                                            <div className='timeline-heading'>
-                                                <strong>
-                                                    {invoice
-                                                        ? tr('استحقاق دورة')
-                                                        : event.record.reversedAt
-                                                        ? tr('دفعة أُلغي أثرها')
-                                                        : tr('دفعة مستلمة')}
-                                                </strong>
-                                                <strong>
-                                                    {money(
-                                                        invoice ? invoice.finalAmount : event.record.amount,
-                                                        currency,
-                                                    )}
-                                                </strong>
-                                            </div>
-                                            <p>
-                                                {date(event.at, zone)}
-                                                {!invoice && ` · ${labels[event.record.method]}`}
-                                            </p>
-                                            {invoice
-                                                ? (
-                                                    <>
-                                                        <p className='timeline-reason'>
-                                                            {invoice.collectionPaused
-                                                                ? tr('الدورة في انتظار اكتمال الحصص')
-                                                                : sub?.postpaid && sub.quota !== null
-                                                                ? tr('اكتملت دورة {0} حصص',
-                                                                {
-                                                                    0: number(sub.quota),
-                                                                })
-                                                                : sub?.termName
-                                                                ? sub.termName
-                                                                : tr('حساب دروس الطالب')}
-                                                        </p>
-                                                        <p className='timeline-balance'>
-                                                            {tr('موعد التحصيل')}:{' '}
-                                                            {date(invoice.dueDate, zone)} ·{' '}
-                                                            {invoice.outstandingAmount === 0
-                                                                ? tr('مسددة بالكامل')
-                                                                : tr('المتبقي على الدورة: {0}',
-                                                                {
-                                                                    0: money(
-                                                                        invoice.outstandingAmount,
-                                                                        currency,
-                                                                    ),
-                                                                })}
-                                                        </p>
-                                                        {sub && (
-                                                            <CycleDetails
-                                                                subscription={sub}
-                                                                invoice={invoice}
-                                                                currency={currency}
-                                                                zone={zone}
-                                                            />
-                                                        )}
-                                                    </>
-                                                )
-                                                : (
-                                                    <>
-                                                        <p
-                                                            className='timeline-balance'
-                                                            hidden={Boolean(event.record.reversedAt)}
-                                                        >
-                                                            {tr('المتبقي على الدورات بعد الدفعة: {0}',
-                                                            {
-                                                                0: money(event.remaining ?? 0, currency),
-                                                            })}
-                                                        </p>
-                                                        {event.record.reversedAt
-                                                            ? (
-                                                                <p className='text-warning'>
-                                                                    {tr('أُلغي أثرها بتاريخ')}{' '}
-                                                                    {date(event.record.reversedAt, zone)} ·
-                                                                    {' '}
-                                                                    {event.record.reversalReason}
-                                                                </p>
-                                                            )
-                                                            : (
-                                                                <button
-                                                                    className='text-link'
-                                                                    onClick={() => setReversing(event.record)}
-                                                                >
-                                                                    {tr('تصحيح الدفعة')}
-                                                                </button>
-                                                            )}
-                                                        {event.record.notes && <p>{event.record.notes}</p>}
-                                                    </>
-                                                )}
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    )
-                    : (
-                        <div className='account-empty-history'>
-                            <BookOpen size={25} />
-                            <strong>{tr('حسابه لسه بيبدأ')}</strong>
-                            <p>{tr('لما تستحق دورة أو تسجّل دفعة، هتظهر هنا.')}</p>
-                        </div>
-                    )}
+            {receipt && (
+                <section className='collection-confirmation' role='status'>
+                    <strong>{tr('تم استلام {0}', { 0: money(receipt.amount, currency) })}</strong>
+                    <span>{date(receipt.paymentDate, zone)} · {labels[receipt.method]}</span>
+                    <span>{tr('المتبقي على الطالب: {0}', { 0: money(account.total, currency) })}</span>
+                </section>
+            )}
+            <section className='collection-next-cycle' aria-label={tr('حالة حصص الطالب')}>
+                <h3>{tr('والحصص بعد الدفع؟')}</h3>
+                <p>
+                    {tr('الدفع يسدّد الفلوس فقط. الحصص القديمة محفوظة، والدورة التالية تبدأ تلقائيًا مع أول حضور بعد اكتمال الدورة الحالية.')}
+                </p>
+                {subscriptions.data?.filter(sub =>
+                    sub.postpaid && sub.status === 'active' && !sub.cycleClosed && sub.quota !== null
+                ).map(sub => (
+                    <p key={sub._id}>
+                        {tr('حضر {0} من {1} · متبقي {2} حصص',
+                        {
+                            0: number(sub.consumedCredits),
+                            1: number(sub.quota),
+                            2: number(Math.max(0, sub.remainingCredits)),
+                        })}
+                    </p>
+                ))}
+                <StudentFollowUp student={account.student} zone={zone} />
             </section>
+            <details className='collection-history-disclosure'>
+                <summary>{tr('الحصص والدفعات السابقة')}</summary>
+                <section className='account-history'>
+                    <div className='account-section-heading'>
+                        <h3>{tr('سجل الحساب')}</h3>
+                        <span>{tr('الاستحقاقات والدفعات، من الأحدث للأقدم')}</span>
+                    </div>
+                    {payments.isPending || subscriptions.isPending
+                        ? <Spinner />
+                        : payments.error || subscriptions.error
+                        ? (
+                            <ErrorState
+                                error={payments.error || subscriptions.error}
+                                retry={() =>
+                                {
+                                    void payments.refetch();
+                                    void subscriptions.refetch();
+                                }}
+                            />
+                        )
+                        : events.length
+                        ? (
+                            <ol className='account-timeline'>
+                                {events.map(event =>
+                                {
+                                    const invoice = event.kind === 'invoice' ? event.record : undefined;
+                                    const sub = invoice
+                                        ? subscriptionIndex.get(refId(invoice.subscription))
+                                        : undefined;
+                                    return (
+                                        <li
+                                            key={`${event.kind}:${event.record._id}`}
+                                            className={`timeline-${event.kind}`}
+                                        >
+                                            <span className='timeline-symbol'>
+                                                {invoice ? <Receipt size={19} /> : <Check size={19} />}
+                                            </span>
+                                            <div className='timeline-content'>
+                                                <div className='timeline-heading'>
+                                                    <strong>
+                                                        {invoice
+                                                            ? tr('استحقاق دورة')
+                                                            : event.record.reversedAt
+                                                            ? tr('دفعة أُلغي أثرها')
+                                                            : tr('دفعة مستلمة')}
+                                                    </strong>
+                                                    <strong>
+                                                        {money(
+                                                            invoice
+                                                                ? invoice.finalAmount
+                                                                : event.record.amount,
+                                                            currency,
+                                                        )}
+                                                    </strong>
+                                                </div>
+                                                <p>
+                                                    {date(event.at, zone)}
+                                                    {!invoice && ` · ${labels[event.record.method]}`}
+                                                </p>
+                                                {invoice
+                                                    ? (
+                                                        <>
+                                                            <p className='timeline-reason'>
+                                                                {invoice.collectionPaused
+                                                                    ? tr('الدورة في انتظار اكتمال الحصص')
+                                                                    : sub?.postpaid && sub.quota !== null
+                                                                    ? tr('اكتملت دورة {0} حصص',
+                                                                    {
+                                                                        0: number(sub.quota),
+                                                                    })
+                                                                    : sub?.termName
+                                                                    ? sub.termName
+                                                                    : tr('حساب دروس الطالب')}
+                                                            </p>
+                                                            <p className='timeline-balance'>
+                                                                {tr('موعد التحصيل')}:{' '}
+                                                                {date(invoice.dueDate, zone)} ·{' '}
+                                                                {invoice.outstandingAmount === 0
+                                                                    ? tr('مسددة بالكامل')
+                                                                    : tr('المتبقي على الدورة: {0}',
+                                                                    {
+                                                                        0: money(
+                                                                            invoice.outstandingAmount,
+                                                                            currency,
+                                                                        ),
+                                                                    })}
+                                                            </p>
+                                                            {sub && (
+                                                                <CycleDetails
+                                                                    subscription={sub}
+                                                                    invoice={invoice}
+                                                                    currency={currency}
+                                                                    zone={zone}
+                                                                />
+                                                            )}
+                                                        </>
+                                                    )
+                                                    : (
+                                                        <>
+                                                            <p
+                                                                className='timeline-balance'
+                                                                hidden={Boolean(event.record.reversedAt)}
+                                                            >
+                                                                {tr('المتبقي على الدورات بعد الدفعة: {0}',
+                                                                {
+                                                                    0: money(event.remaining ?? 0, currency),
+                                                                })}
+                                                            </p>
+                                                            {event.record.reversedAt
+                                                                ? (
+                                                                    <p className='text-warning'>
+                                                                        {tr('أُلغي أثرها بتاريخ')}{' '}
+                                                                        {date(event.record.reversedAt, zone)}
+                                                                        {' '}
+                                                                        · {event.record.reversalReason}
+                                                                    </p>
+                                                                )
+                                                                : (
+                                                                    <button
+                                                                        className='text-link'
+                                                                        onClick={() =>
+                                                                            setReversing(event.record)}
+                                                                    >
+                                                                        {tr('تصحيح الدفعة')}
+                                                                    </button>
+                                                                )}
+                                                            {event.record.notes && (
+                                                                <p>{event.record.notes}</p>
+                                                            )}
+                                                        </>
+                                                    )}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        )
+                        : (
+                            <div className='account-empty-history'>
+                                <BookOpen size={25} />
+                                <strong>{tr('حسابه لسه بيبدأ')}</strong>
+                                <p>{tr('لما تستحق دورة أو تسجّل دفعة، هتظهر هنا.')}</p>
+                            </div>
+                        )}
+                </section>
+            </details>
         </>
     );
 }

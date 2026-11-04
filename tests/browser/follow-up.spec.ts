@@ -107,6 +107,7 @@ test('teacher copies a bilingual attendance summary, corrects old paid attendanc
     await expect(correction).toBeHidden();
     await page.getByRole('dialog').getByRole('button', { name: 'إغلاق', exact: true }).click();
     await expect(page.locator('.account-detail')).toContainText('الدفعة محفوظة');
+    await page.locator('.collection-history-disclosure > summary').click();
     await page.getByRole('button', { name: 'تصحيح الدفعة', exact: true }).click();
     const reverse = page.getByRole('dialog', { name: 'تصحيح دفعة مسجلة', exact: true });
     await reverse.getByLabel('سبب التصحيح', { exact: true }).fill('تم تسجيلها لحساب غير صحيح');

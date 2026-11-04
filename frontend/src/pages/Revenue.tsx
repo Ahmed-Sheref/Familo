@@ -1,6 +1,6 @@
 import { Search, Wallet } from 'lucide-react';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorState, Spinner } from '../components/UI';
 import { StudentAccount } from '../features/revenue/student-account';
 import { StudentAccountPanel } from '../features/revenue/StudentAccountPanel';
@@ -20,6 +20,7 @@ export function Revenue()
     const [params, setParams] = useSearchParams();
     const [search, setSearch] = useState('');
     const [group, setGroup] = useState('');
+    const [scope, setScope] = useState('due');
     const selectedId = params.get('student') ?? '';
     const queries = [students, enrollments, invoices];
     if (queries.some(q => q.isPending))
@@ -74,6 +75,7 @@ export function Revenue()
     const visible = accounts.filter(a =>
         `${a.student.fullName} ${a.student.phone}`.toLowerCase().includes(search.trim().toLowerCase())
         && (!group || a.enrollments.some(e => refId(e.group) === group))
+        && (scope === 'all' || a.due > 0)
     );
     const selected = accounts.find(a => a.student._id === selectedId);
     return (
@@ -81,11 +83,32 @@ export function Revenue()
             <div className='book-page-heading'>
                 <div>
                     <h1>{tr('الإيرادات')}</h1>
-                    <p>{tr('اختر طالبًا لعرض حسابه أو تسجيل دفعة.')}</p>
+                    <p>{tr('شوف مين عليه فلوس، افتح اسمه، وسجّل المبلغ اللي استلمته.')}</p>
                 </div>
             </div>
+            <section className='collection-overview' aria-label={tr('ملخص التحصيل')}>
+                <div>
+                    <span>{tr('المطلوب تحصيله الآن')}</span>
+                    <strong>
+                        {money(accounts.reduce((sum, account) => sum + account.due, 0), currency)}
+                    </strong>
+                </div>
+                <div>
+                    <span>{tr('طلاب عليهم مستحقات')}</span>
+                    <strong>{number(accounts.filter(account => account.due > 0).length)}</strong>
+                </div>
+                <Link to='/reports'>{tr('مراجعة الحضور والتحصيل')}</Link>
+            </section>
             <div className='collection-layout'>
                 <aside className='account-directory' aria-label={tr('حسابات الطلاب')}>
+                    <div className='collection-filters' aria-label={tr('عرض الحسابات')}>
+                        <button aria-pressed={scope === 'due'} onClick={() => setScope('due')}>
+                            {tr('عليهم مستحقات')}
+                        </button>
+                        <button aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
+                            {tr('كل الطلاب')}
+                        </button>
+                    </div>
                     <div className='account-directory-search'>
                         <label className='book-search'>
                             <Search size={18} />
@@ -139,7 +162,10 @@ export function Revenue()
                         ))}
                     </div>
                     {!visible.length && (
-                        <Empty text={tr('لا توجد نتائج')} detail={tr('جرّب اسمًا آخر أو غيّر المجموعة.')} />
+                        <Empty
+                            text={tr(scope === 'due' ? 'مفيش مستحقات في القائمة دي' : 'لا توجد نتائج')}
+                            detail={tr('اختار كل الطلاب لعرض باقي الحسابات، أو غيّر البحث.')}
+                        />
                     )}
                 </aside>
                 <section className='account-detail' aria-label={tr('حساب الطالب المختار')}>

@@ -4,15 +4,17 @@ import { DatePicker } from '../../components/DatePicker';
 import { useAction } from '../../hooks/useData';
 import { t as tr } from '../../i18n/translations';
 import { send } from '../../services/api';
+import type { RecordData } from '../../types/app-types';
 import { labels, localInput, money, toISO } from '../../utils/format';
 import { StudentAccount } from './student-account';
 
 export function RecordReceiptForm(
-    { account, currency, zone, onClose }: {
+    { account, currency, zone, onClose, onSaved }: {
         account: StudentAccount;
         currency: string;
         zone: string;
         onClose: () => void;
+        onSaved: (receipt: RecordData) => void;
     },
 )
 {
@@ -53,23 +55,31 @@ export function RecordReceiptForm(
                     allocations.push({ invoice: invoice._id, amount: allocated });
                     rest -= allocated;
                 }
+                let receipt: RecordData | undefined;
                 if (
-                    await action.run(() =>
-                        send('/payments', 'POST',
-                        {
-                            student: account.student._id,
-                            amount: cents,
-                            paymentDate: receivedAt === localInput(initialReceiptDate, zone)
-                                ? initialReceiptDate
-                                : toISO(receivedAt, zone),
-                            method,
-                            idempotencyKey,
-                            reference: '',
-                            notes,
-                            allocations,
-                        }), tr('تم تسجيل الدفعة وتحديث الحساب'))
+                    await action.run(async () =>
+                    {
+                        receipt =
+                            (await send<RecordData>('/payments', 'POST',
+                            {
+                                student: account.student._id,
+                                amount: cents,
+                                paymentDate: receivedAt === localInput(initialReceiptDate, zone)
+                                    ? initialReceiptDate
+                                    : toISO(receivedAt, zone),
+                                method,
+                                idempotencyKey,
+                                reference: '',
+                                notes,
+                                allocations,
+                            })).data;
+                    }, tr('تم تسجيل الدفعة وتحديث الحساب'))
                 )
                 {
+                    if (receipt)
+                    {
+                        onSaved(receipt);
+                    }
                     onClose();
                 }
             }}
@@ -91,36 +101,37 @@ export function RecordReceiptForm(
                     step='0.01'
                     max={account.total / 100}
                     value={amount}
-                    onChange={e =>
-                        setAmount(e.target.value)}
+                    onChange={e => setAmount(e.target.value)}
                 />
             </label>
-            <div className='inline-payment-fields'>
-                <label className='book-field'>
-                    <span>{tr('تاريخ الاستلام')}</span>
-                    <DatePicker
-                        aria-label={tr('تاريخ الاستلام')}
-                        required
-                        type='datetime-local'
-                        value={receivedAt}
-                        max={localInput(undefined, zone)}
-                        onChange={setReceivedAt}
-                    />
-                </label>
-                <label className='book-field'>
-                    <span>{tr('طريقة الدفع')}</span>
-                    <select
-                        aria-label={tr('طريقة الدفع')}
-                        value={method}
-                        onChange={e =>
-                            setMethod(e.target.value)}
-                    >
-                        {['cash', 'bank_transfer', 'instapay', 'wallet', 'other'].map(value => (
-                            <option value={value} key={value}>{labels[value]}</option>
-                        ))}
-                    </select>
-                </label>
-            </div>
+            <details className='payment-extra'>
+                <summary>{tr('تغيير تاريخ أو طريقة الدفع')}</summary>
+                <div className='inline-payment-fields'>
+                    <label className='book-field'>
+                        <span>{tr('تاريخ الاستلام')}</span>
+                        <DatePicker
+                            aria-label={tr('تاريخ الاستلام')}
+                            required
+                            type='datetime-local'
+                            value={receivedAt}
+                            max={localInput(undefined, zone)}
+                            onChange={setReceivedAt}
+                        />
+                    </label>
+                    <label className='book-field'>
+                        <span>{tr('طريقة الدفع')}</span>
+                        <select
+                            aria-label={tr('طريقة الدفع')}
+                            value={method}
+                            onChange={e => setMethod(e.target.value)}
+                        >
+                            {['cash', 'bank_transfer', 'instapay', 'wallet', 'other'].map(value => (
+                                <option value={value} key={value}>{labels[value]}</option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+            </details>
             <details className='inline-payment-notes'>
                 <summary>{tr('إضافة ملاحظة (اختياري)')}</summary>
                 <textarea

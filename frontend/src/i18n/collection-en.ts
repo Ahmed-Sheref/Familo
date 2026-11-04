@@ -1,5 +1,29 @@
 export const collectionEnglish: Record<string, string> =
 {
+    'شوف مين عليه فلوس، افتح اسمه، وسجّل المبلغ اللي استلمته.':
+        'See who owes a payment, open their account and record the amount received.',
+    'المطلوب تحصيله الآن': 'Due for collection now',
+    'طلاب عليهم مستحقات': 'Students with payments due',
+    'مراجعة الحضور والتحصيل': 'Review attendance and collection',
+    'ملخص التحصيل': 'Collection overview',
+    'عرض الحسابات': 'Show accounts',
+    'عليهم مستحقات': 'Payments due',
+    'كل الطلاب': 'All students',
+    'مفيش مستحقات في القائمة دي': 'No payments due in this list',
+    'اختار كل الطلاب لعرض باقي الحسابات، أو غيّر البحث.':
+        'Choose All students to see other accounts, or change your search.',
+    'تغيير تاريخ أو طريقة الدفع': 'Change date or payment method',
+    'سجّل اللي استلمته، والباقي يفضل ظاهر لحد ما يتسدّد.':
+        'Record what you received. Any remaining amount stays due until paid.',
+    'تم استلام {0}': 'Received {0}',
+    'المتبقي على الطالب: {0}': 'Student balance remaining: {0}',
+    'والحصص بعد الدفع؟': 'What happens to lessons after payment?',
+    'الدفع يسدّد الفلوس فقط. الحصص القديمة محفوظة، والدورة التالية تبدأ تلقائيًا مع أول حضور بعد اكتمال الدورة الحالية.':
+        'Payment settles the balance only. Previous lessons stay recorded. The next cycle starts automatically with the first attendance after the current cycle is complete.',
+    'حالة حصص الطالب': 'Student lesson status',
+    'حضر {0} من {1} · متبقي {2} حصص': 'Attended {0} of {1} · {2} lessons remaining',
+    'الحصص والدفعات السابقة': 'Previous lessons and payments',
+    'استحقاق دروس': 'Lesson payment due',
     'حساب كل طالب، في مكانه': 'Each student, one clear account',
     'اختار الطالب لمراجعة حسابه أو تسجيل دفعة في أي وقت.':
         'Choose a student to review their account or record a payment at any time.',
